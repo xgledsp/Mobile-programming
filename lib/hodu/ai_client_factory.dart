@@ -1,8 +1,8 @@
 import 'package:http/http.dart' as http;
 
 import 'ai_client.dart';
-import 'claude_client.dart';
 import 'gemini_client.dart';
+import 'groq_client.dart';
 import 'hodu_config.dart';
 import 'resilient_ai_client.dart';
 
@@ -24,7 +24,7 @@ AiClient createSingleClient(HoduConfig config, {http.Client? httpClient}) {
   switch (config.provider) {
     case AiProvider.gemini:
       return GeminiClient(config: config, httpClient: httpClient);
-    case AiProvider.claude:
-      return ClaudeClient(config: config, httpClient: httpClient);
+    case AiProvider.groq:
+      return GroqClient(config: config, httpClient: httpClient);
   }
 }

@@ -162,8 +162,8 @@ void main() {
       );
     });
 
-    test('claude has no client-side backup', () {
-      expect(const HoduConfig(provider: AiProvider.claude).backupModel, isNull);
+    test('groq has its own backup model', () {
+      expect(const HoduConfig(provider: AiProvider.groq).backupModel, 'openai/gpt-oss-20b');
     });
 
     test('factory really falls back to the backup model on a busy main model', () async {

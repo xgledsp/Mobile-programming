@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -125,6 +126,67 @@ void main() {
     test('a bug (not an AiException) is not hidden', () async {
       ai.error = StateError('bug');
       await expectLater(ask(), throwsStateError);
+    });
+  });
+
+  group('reacts to Wi-Fi changes (ConnectivityService)', () {
+    late _FakeAi ai;
+    late ValueNotifier<int> signal; // any change = "status changed"
+    late bool offlineNow;
+    late bool internetNow;
+    late HybridResponder hybrid;
+
+    setUp(() {
+      ai = _FakeAi();
+      signal = ValueNotifier<int>(0);
+      offlineNow = false;
+      internetNow = true;
+      hybrid = HybridResponder(
+        online: ai,
+        offline: const KnowledgeResponder(),
+        connectivity: signal,
+        isOffline: () => offlineNow,
+        hasInternet: () => internetNow,
+      );
+    });
+
+    tearDown(() => hybrid.dispose());
+
+    void changeTo({required bool offline}) {
+      offlineNow = offline;
+      internetNow = !offline;
+      signal.value++;
+    }
+
+    test('Wi-Fi off -> offline mode at once, the AI is not even tried', () async {
+      changeTo(offline: true);
+      expect(hybrid.isOnline.value, isFalse);
+
+      final HoduReply reply = await hybrid.reply('How do I get my ARC?', const []);
+      expect(reply.source, ReplySource.knowledgeBase);
+      expect(ai.calls, 0);
+    });
+
+    test('Wi-Fi back -> online again right away', () async {
+      changeTo(offline: true);
+      changeTo(offline: false);
+      expect(hybrid.isOnline.value, isTrue);
+
+      final HoduReply reply = await hybrid.reply('How do I get my ARC?', const []);
+      expect(reply.source, ReplySource.ai);
+      expect(ai.calls, 1);
+    });
+
+    test('after dispose, changes are ignored (no leak)', () {
+      final HybridResponder other = HybridResponder(
+        online: ai,
+        offline: const KnowledgeResponder(),
+        connectivity: signal,
+        isOffline: () => offlineNow,
+        hasInternet: () => internetNow,
+      );
+      other.dispose();
+      expect(() => changeTo(offline: true), returnsNormally);
     });
   });
 

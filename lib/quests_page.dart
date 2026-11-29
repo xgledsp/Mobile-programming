@@ -4,6 +4,7 @@ import 'quest_data.dart';
 import 'quest_icons.dart';
 import 'quest_sheet.dart';
 import 'trip_settings_sheet.dart';
+import 'hodu/quests/quest_focus.dart';
 
 class QuestsPage extends StatefulWidget {
   const QuestsPage({super.key});
@@ -23,10 +24,56 @@ class _QuestsPageState extends State<QuestsPage> {
   final Set<String> _collapsedPhases = {};
   TripSettings _settings = TripSettings();
 
+  // [Hodu] Quest opened from the Hodu chat ("Open quest"): it is scrolled
+  // into view and gets a blue border for a moment.
+  String? _highlightedId;
+  final Map<String, GlobalKey> _questKeys = {};
+
   @override
   void initState() {
     super.initState();
     _loadData();
+    QuestFocus.instance.addListener(_showFocusedQuest);
+  }
+
+  @override
+  void dispose() {
+    QuestFocus.instance.removeListener(_showFocusedQuest);
+    super.dispose();
+  }
+
+  /// [Hodu] Shows the quest requested by the Hodu chat.
+  Future<void> _showFocusedQuest() async {
+    final String? id = QuestFocus.instance.questId;
+    if (id == null) return;
+    QuestFocus.instance.handled();
+    await _loadData(); // the chat may have been open for a while
+    if (!mounted) return;
+
+    final Quest? returnQuest =
+        _returnQuests.where((Quest q) => q.id == id).firstOrNull;
+    if (returnQuest == null && !_quests.any((Quest q) => q.id == id)) {
+      return; // the quest was deleted
+    }
+    setState(() {
+      _showReturn = returnQuest != null;
+      if (returnQuest != null) _collapsedPhases.remove(returnQuest.phase);
+      _highlightedId = id;
+    });
+
+    // Scroll after the list is drawn, then remove the highlight.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? tile = _questKeys[id]?.currentContext;
+      if (tile != null) {
+        Scrollable.ensureVisible(tile,
+            duration: const Duration(milliseconds: 400), alignment: 0.3);
+      }
+    });
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted && _highlightedId == id) {
+        setState(() => _highlightedId = null);
+      }
+    });
   }
 
   /// Reads quests and settings from the store, then redraws the page.
@@ -896,12 +943,18 @@ class _QuestsPageState extends State<QuestsPage> {
 
   /// One quest: check circle, titles, and a Done or Undo button.
   Widget _buildMyQuestTile(Quest quest) {
-    return Container(
+    final bool highlighted = quest.id == _highlightedId; // [Hodu]
+    return AnimatedContainer(
+      key: _questKeys.putIfAbsent(quest.id, () => GlobalKey()),
+      duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: highlighted ? softBlue : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderGray),
+        border: Border.all(
+          color: highlighted ? primaryBlue : borderGray,
+          width: highlighted ? 2 : 1,
+        ),
       ),
       child: Row(
         children: [

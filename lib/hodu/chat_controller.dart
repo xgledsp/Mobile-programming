@@ -81,7 +81,8 @@ class ChatController extends ChangeNotifier {
 
   /// Adds a message from Hodu without asking the responder
   /// (used for the greeting when the chat opens).
-  void addHoduMessage(String text, {ReplySource source = ReplySource.fallback}) {
+  void addHoduMessage(String text,
+      {ReplySource source = ReplySource.fallback}) {
     _messages.add(_newMessage(ChatRole.hodu, text, source: source));
     _notify();
   }
@@ -93,6 +94,20 @@ class ChatController extends ChangeNotifier {
     }
     _messages.clear();
     _notify();
+  }
+
+  /// Shows a saved conversation (opened from the History page).
+  /// Returns false while Hodu is still answering, because switching then
+  /// would mix the answer into the wrong chat.
+  bool replaceMessages(List<ChatMessage> messages) {
+    if (_isTyping) {
+      return false;
+    }
+    _messages
+      ..clear()
+      ..addAll(messages);
+    _notify();
+    return true;
   }
 
   Future<void> _askResponder(ChatMessage question) async {
@@ -107,13 +122,15 @@ class ChatController extends ChangeNotifier {
       if (_disposed) {
         return;
       }
-      _messages.add(_newMessage(ChatRole.hodu, reply.text, source: reply.source));
+      _messages.add(_newMessage(ChatRole.hodu, reply.text,
+          source: reply.source, questId: reply.questId));
     } catch (error) {
       if (_disposed) {
         return;
       }
       debugPrint('Hodu could not answer: $error');
-      final int index = _messages.indexWhere((ChatMessage m) => m.id == question.id);
+      final int index =
+          _messages.indexWhere((ChatMessage m) => m.id == question.id);
       if (index != -1) {
         _messages[index] = question.copyWith(status: MessageStatus.failed);
       }
@@ -123,7 +140,8 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  ChatMessage _newMessage(ChatRole role, String text, {ReplySource? source}) {
+  ChatMessage _newMessage(ChatRole role, String text,
+      {ReplySource? source, String? questId}) {
     _idCounter++;
     final DateTime now = _clock();
     return ChatMessage(
@@ -132,6 +150,7 @@ class ChatController extends ChangeNotifier {
       text: text,
       createdAt: now,
       source: source,
+      questId: questId,
     );
   }
 

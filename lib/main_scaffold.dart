@@ -8,6 +8,7 @@ import 'quests_page.dart';
 import 'notice_page.dart';
 import 'culture_page.dart';
 import 'me_page.dart';
+import 'hodu/quests/quest_focus.dart';
 
 class _NavItem {
   final IconData icon;
@@ -41,8 +42,41 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
 
+  // [Hodu] "Open quest" in the Hodu chat -> switch to the Quests tab.
+  // The Quests tab itself scrolls to the quest and highlights it.
+  static const int _questsTab = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    QuestFocus.instance.addListener(_showQuestsTab);
+  }
+
+  @override
+  void dispose() {
+    QuestFocus.instance.removeListener(_showQuestsTab);
+    super.dispose();
+  }
+
+  void _showQuestsTab() {
+    if (QuestFocus.instance.questId != null) {
+      _onTabSelected(_questsTab);
+    }
+  }
+
+  // [Hodu] The Home tab has its own navigation stack, so the Hodu chat
+  // (and its History page) open INSIDE the tab and the bottom bar stays
+  // visible, like in the Figma design.
+  final GlobalKey<NavigatorState> _homeNavigator = GlobalKey<NavigatorState>();
+
   late final List<Widget> _pages = [
-    HomePage(language: widget.language),
+    Navigator(
+      key: _homeNavigator,
+      onGenerateRoute: (RouteSettings settings) => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => HomePage(language: widget.language),
+      ),
+    ),
     const QuestsPage(),
     const NoticePage(), // Campus tab: left as it was (used for Notice Explained)
     const CulturePage(),
@@ -56,15 +90,25 @@ class _MainScaffoldState extends State<MainScaffold> {
           : '${item.label}$separator${item.labelKo}';
 
   void _onTabSelected(int index) {
+    // [Hodu] Tapping "Home" while already on Home closes the chat.
+    if (index == 0 && _currentIndex == 0) {
+      _homeNavigator.currentState?.popUntil((Route<dynamic> r) => r.isFirst);
+    }
     setState(() {
       _currentIndex = index;
     });
   }
 
   Widget _buildBody() {
-    return IndexedStack(
-      index: _currentIndex,
-      children: _pages,
+    // [Hodu] The Android back button first closes pages inside the Home tab
+    // (chat, History) instead of leaving the app.
+    return NavigatorPopHandler(
+      enabled: _currentIndex == 0,
+      onPopWithResult: (_) => _homeNavigator.currentState?.maybePop(),
+      child: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ),
     );
   }
 

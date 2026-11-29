@@ -10,8 +10,13 @@
 // hodu_secrets.json is in .gitignore. Copy hodu_secrets.example.json,
 // rename it and paste the key. Settings:
 //
-//   HODU_PROVIDER - "gemini" (free, default) or "claude" (paid)
-//   HODU_API_KEY  - the key of that provider
+//   HODU_PROVIDER       - "groq" (free, main) or "gemini" (free, default
+//                         when the line is empty)
+//   HODU_GROQ_API_KEY   - key for Groq     (console.groq.com)
+//   HODU_GEMINI_API_KEY - key for Gemini   (aistudio.google.com)
+//   HODU_API_KEY        - old single key, used when the provider's own
+//                         key line is empty
+//   With one line per provider, switching is only HODU_PROVIDER.
 //   HODU_MODEL    - optional, which model answers (default per provider)
 //   HODU_API_URL  - optional, our own proxy (e.g. a Cloudflare Worker).
 //                   Then the key stays on the server, not in the app.
@@ -20,21 +25,22 @@
 // uses its offline answers.
 // ================================================================
 
-enum AiProvider { gemini, claude }
+enum AiProvider { gemini, groq }
 
 class HoduConfig {
   // Tested on 2026-11-16: gemini-3.5-flash-lite answered in ~1-2 s on the
   // free tier, gemini-3.8-flash often did not answer within 60 s.
   static const Map<AiProvider, String> defaultModels = {
     AiProvider.gemini: 'gemini-3.5-flash-lite',
-    AiProvider.claude: 'claude-opus-5-5',
+    // Tested 2026-11-29: the Llama models were not available for our key;
+    // gpt-oss-120b answered in <1 s with natural Korean.
+    AiProvider.groq: 'openai/gpt-oss-120b',
   };
 
-  /// Model tried when the main one is busy. Claude has no backup here
-  /// because its API already falls back on the server side.
+  /// Model tried when the main one is busy.
   static const Map<AiProvider, String> defaultBackupModels = {
     AiProvider.gemini: 'gemini-3.5-flash',
-    AiProvider.claude: '',
+    AiProvider.groq: 'openai/gpt-oss-20b',
   };
 
   final AiProvider provider;
@@ -60,9 +66,17 @@ class HoduConfig {
 
   /// Reads the values given with --dart-define / --dart-define-from-file.
   factory HoduConfig.fromEnvironment() {
+    const String provider = String.fromEnvironment('HODU_PROVIDER');
     return HoduConfig.fromValues(
-      provider: const String.fromEnvironment('HODU_PROVIDER'),
-      apiKey: const String.fromEnvironment('HODU_API_KEY'),
+      provider: provider,
+      apiKey: pickKey(
+        parseProvider(provider),
+        providerKeys: const {
+          AiProvider.groq: String.fromEnvironment('HODU_GROQ_API_KEY'),
+          AiProvider.gemini: String.fromEnvironment('HODU_GEMINI_API_KEY'),
+        },
+        fallbackKey: const String.fromEnvironment('HODU_API_KEY'),
+      ),
       apiUrl: const String.fromEnvironment('HODU_API_URL'),
       model: const String.fromEnvironment('HODU_MODEL'),
       backupModel: const String.fromEnvironment('HODU_BACKUP_MODEL'),
@@ -104,9 +118,24 @@ class HoduConfig {
     return (name.isEmpty || name == model) ? null : name;
   }
 
-  /// "claude" -> claude, anything else (or empty) -> gemini.
+  /// The provider's own key, or the old single HODU_API_KEY.
+  static String pickKey(
+    AiProvider provider, {
+    required Map<AiProvider, String> providerKeys,
+    String fallbackKey = '',
+  }) {
+    final String own = (providerKeys[provider] ?? '').trim();
+    return own.isNotEmpty ? own : fallbackKey.trim();
+  }
+
+  /// "groq" -> groq, anything else (or empty) -> gemini.
   static AiProvider parseProvider(String value) {
-    return value.trim().toLowerCase() == 'claude' ? AiProvider.claude : AiProvider.gemini;
+    switch (value.trim().toLowerCase()) {
+      case 'groq':
+        return AiProvider.groq;
+      default:
+        return AiProvider.gemini;
+    }
   }
 
   String get model => _model.isEmpty ? defaultModels[provider]! : _model;

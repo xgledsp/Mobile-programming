@@ -25,7 +25,7 @@ import 'hodu_config.dart';
 //
 // NOTE: on the free tier Google may use the chats to improve its
 // products, so users should not type personal data (passport / ARC
-// numbers). For the final app use the paid tier or Claude.
+// numbers). For the final app a paid tier would be safer.
 // ================================================================
 
 class GeminiClient implements AiClient {

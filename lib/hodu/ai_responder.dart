@@ -5,6 +5,8 @@ import 'hodu_prompt.dart';
 import 'hodu_responder.dart';
 import 'knowledge/kb_entry.dart';
 import 'knowledge/knowledge_base.dart';
+import 'quests/quest_context.dart';
+import 'quests/quest_link.dart';
 
 // ================================================================
 // AI RESPONDER - Hodu's online brain
@@ -32,26 +34,49 @@ class AiResponder implements HoduResponder {
   final KnowledgeBase? knowledgeBase;
   final int maxFacts;
 
+  /// Reads the user's quests before every answer (they change while the
+  /// user uses the app). Null = no quest information.
+  final Future<QuestContext> Function()? loadQuests;
+
   AiResponder({
     required this.client,
     this.language = AppLanguage.english,
     this.maxHistory = 12,
     this.knowledgeBase,
     this.maxFacts = 2,
+    this.loadQuests,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
   @override
   Future<HoduReply> reply(String question, List<ChatMessage> history) async {
-    final List<AiMessage> messages = toApiMessages(history, maxHistory: maxHistory);
+    final List<AiMessage> messages =
+        toApiMessages(history, maxHistory: maxHistory);
+    final QuestContext quests =
+        await (loadQuests ?? () async => QuestContext.empty)();
     final String system = HoduPrompt(
       language: language,
       today: clock(),
       facts: factsFor(question),
+      quests: quests,
     ).build();
 
-    final String text = await client.createReply(system: system, messages: messages);
-    return HoduReply(text, ReplySource.ai);
+    final String text =
+        await client.createReply(system: system, messages: messages);
+    // "[quest:dorm]" at the end of the answer becomes the "Open quest" button.
+    final LinkedText linked = extractQuestLink(text, quests);
+    return HoduReply(plainText(linked.text), ReplySource.ai, questId: linked.questId);
+  }
+
+  /// The chat bubble shows plain text, but models sometimes still write
+  /// Markdown. "**고마워**" would appear with the stars, so bold markers and
+  /// heading "#"s are removed. Lists with "• " or "- " stay as they are.
+  static String plainText(String text) {
+    return text
+        .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (Match m) => m.group(1)!)
+        .replaceAllMapped(RegExp(r'__(.+?)__'), (Match m) => m.group(1)!)
+        .replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '')
+        .trim();
   }
 
   /// Knowledge-base entries that match [question] (empty without a KB).
@@ -60,7 +85,10 @@ class AiResponder implements HoduResponder {
     if (kb == null) {
       return const [];
     }
-    return kb.search(question, limit: maxFacts).map((KbMatch m) => m.entry).toList();
+    return kb
+        .search(question, limit: maxFacts)
+        .map((KbMatch m) => m.entry)
+        .toList();
   }
 
   /// Converts chat bubbles into the list the API accepts (see notes above).

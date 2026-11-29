@@ -4,6 +4,7 @@ import 'package:mobile_programming/app_theme.dart';
 import 'package:mobile_programming/character_chat_page.dart';
 import 'package:mobile_programming/hodu/chat_message.dart';
 import 'package:mobile_programming/hodu/hodu_responder.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _EchoResponder implements HoduResponder {
   bool fail = false;
@@ -30,6 +31,9 @@ Future<void> _openChat(
 }
 
 void main() {
+  // The chat saves its history: give every test an empty fake storage.
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   sourceLabelTests();
 
   testWidgets('shows the greeting when the chat opens', (WidgetTester tester) async {
@@ -108,9 +112,17 @@ void sourceLabelTests() {
     expect(find.textContaining("Hodu's guide"), findsOneWidget);
   });
 
-  testWidgets('AI answers show the "double-check" label', (WidgetTester tester) async {
+  testWidgets('AI answers have no extra label: the header disclaimer covers them',
+      (WidgetTester tester) async {
     await askOnce(tester, ReplySource.ai, AppLanguage.english);
-    expect(find.textContaining('AI answer'), findsOneWidget);
+    expect(find.textContaining("Hodu's guide"), findsNothing);
+    expect(find.text('AI can make mistakes · check official sources'), findsOneWidget);
+  });
+
+  testWidgets('every message shows its time', (WidgetTester tester) async {
+    await askOnce(tester, ReplySource.ai, AppLanguage.english);
+    // greeting + question + answer
+    expect(find.textContaining(RegExp(r'^\d{1,2}:\d{2} (AM|PM)$')), findsNWidgets(3));
   });
 
   testWidgets('labels are Korean in Korean mode', (WidgetTester tester) async {

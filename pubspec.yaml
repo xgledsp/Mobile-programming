@@ -16,6 +16,7 @@ dependencies:
   # [저장 기능 추가] Me 탭 캘린더 일정을 기기에 저장 (앱을 껐다 켜도 남도록)
   shared_preferences: ^2.5.6
   http: ^1.6.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
