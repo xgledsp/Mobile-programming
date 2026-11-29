@@ -62,6 +62,43 @@ class ChatMessage {
     );
   }
 
+  // ---------------------------------------------------------- saving
+  // Messages are saved on the phone as JSON (see ChatHistoryStore).
+  // Enums are stored by name, so reordering an enum never breaks old data.
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'role': role.name,
+        'text': text,
+        'createdAt': createdAt.toIso8601String(),
+        'status': status.name,
+        if (source != null) 'source': source!.name,
+      };
+
+  /// Reads a saved message. Unknown values fall back to safe defaults,
+  /// so a damaged entry never crashes the app.
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    return ChatMessage(
+      id: json['id'] as String? ?? '',
+      role: _byName(ChatRole.values, json['role'], ChatRole.hodu),
+      text: json['text'] as String? ?? '',
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime(2000),
+      status: _byName(MessageStatus.values, json['status'], MessageStatus.sent),
+      source: json['source'] == null
+          ? null
+          : _byName<ReplySource?>(ReplySource.values, json['source'], null),
+    );
+  }
+
+  static T _byName<T>(List<Enum> values, Object? name, T fallback) {
+    for (final Enum value in values) {
+      if (value.name == name) {
+        return value as T;
+      }
+    }
+    return fallback;
+  }
+
   @override
   String toString() => 'ChatMessage(${role.name}, "$text", ${status.name})';
 }

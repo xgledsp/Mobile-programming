@@ -95,6 +95,20 @@ class ChatController extends ChangeNotifier {
     _notify();
   }
 
+  /// Shows a saved conversation (opened from the History page).
+  /// Returns false while Hodu is still answering, because switching then
+  /// would mix the answer into the wrong chat.
+  bool replaceMessages(List<ChatMessage> messages) {
+    if (_isTyping) {
+      return false;
+    }
+    _messages
+      ..clear()
+      ..addAll(messages);
+    _notify();
+    return true;
+  }
+
   Future<void> _askResponder(ChatMessage question) async {
     _isTyping = true;
     _notify();
