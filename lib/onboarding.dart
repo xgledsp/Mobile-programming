@@ -1,10 +1,12 @@
 import 'login_page.dart';
 import 'app_theme.dart';
+import 'widgets/connectivity_banner.dart';
 import 'package:flutter/material.dart';
 
 
 class SouthKoreaApp extends StatelessWidget {
   const SouthKoreaApp({super.key});
+
 
   @override
   Widget build(BuildContext context) {
@@ -17,16 +19,31 @@ class SouthKoreaApp extends StatelessWidget {
         fontFamily: 'Roboto',
 
         scaffoldBackgroundColor:
-            const Color(0xFFD9D3D5),
+        const Color(0xFFD9D3D5),
 
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF0969C7),
         ),
       ),
 
+      // Global connectivity notification.
+      // This sits above the application's navigation.
+      builder: (BuildContext context, Widget? child) {
+        return Column(
+          children: [
+            const ConnectivityBanner(),
+
+            Expanded(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ],
+        );
+      },
+
       home: const OnboardingPage(),
     );
   }
+
 }
 
 // ================================================================

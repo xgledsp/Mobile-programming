@@ -69,6 +69,9 @@ class GroqClient implements AiClient {
       throw const AiException(AiErrorKind.timeout, 'The AI took too long to answer.');
     } on SocketException catch (e) {
       throw AiException(AiErrorKind.network, 'No connection: ${e.message}');
+    } on IOException catch (e) {
+      // Other network failures (e.g. TLS / handshake), same as in Gemini.
+      throw AiException(AiErrorKind.network, 'Network problem: $e');
     } on http.ClientException catch (e) {
       throw AiException(AiErrorKind.network, 'Connection problem: ${e.message}');
     }

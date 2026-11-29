@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../services/connectivity_service.dart';
 
 import 'ai_client.dart';
 import 'chat_message.dart';
@@ -34,15 +35,50 @@ class HybridResponder implements HoduResponder {
 
   DateTime? _skipAiUntil;
 
+  // Wi-Fi / mobile data status (ConnectivityService by xgledsp). Passed in
+  // as plain signals so tests can use a fake instead of the real phone.
+  final Listenable _connectivity;
+  final bool Function() _isOffline;
+  final bool Function() _hasInternet;
+
   HybridResponder({
     required this.online,
     required this.offline,
     this.offlinePause = const Duration(seconds: 30),
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Listenable? connectivity,
+    bool Function()? isOffline,
+    bool Function()? hasInternet,
+  })  : _clock = clock ?? DateTime.now,
+        _connectivity = connectivity ?? ConnectivityService.instance,
+        _isOffline = isOffline ?? (() => ConnectivityService.instance.isOffline),
+        _hasInternet = hasInternet ?? (() => ConnectivityService.instance.hasInternet) {
+    // React at once when Wi-Fi drops or comes back, not only after a
+    // request failed.
+    _connectivity.addListener(_handleConnectivityChange);
+  }
 
   /// True while the AI is skipped because we recently were offline.
   bool get isPaused => _skipAiUntil != null && _clock().isBefore(_skipAiUntil!);
+
+  void _handleConnectivityChange() {
+    if (_isOffline()) {
+      isOnline.value = false;
+
+      _skipAiUntil = _clock().add(offlinePause);
+    } else if (_hasInternet()) {
+      // Internet has returned.
+      // Allow Hodu to try the online AI again.
+      _skipAiUntil = null;
+
+      isOnline.value = true;
+
+      if (lastError?.kind == AiErrorKind.network ||
+          lastError?.kind == AiErrorKind.timeout) {
+        lastError = null;
+      }
+    }
+  }
 
   @override
   Future<HoduReply> reply(String question, List<ChatMessage> history) async {
@@ -52,8 +88,11 @@ class HybridResponder implements HoduResponder {
 
     try {
       final HoduReply reply = await online.reply(question, history);
+
       _skipAiUntil = null;
+      lastError = null;
       isOnline.value = true;
+
       return reply;
     } on AiException catch (error) {
       lastError = error;
@@ -72,5 +111,8 @@ class HybridResponder implements HoduResponder {
     isOnline.value = true;
   }
 
-  void dispose() => isOnline.dispose();
+  void dispose() {
+    _connectivity.removeListener(_handleConnectivityChange);
+    isOnline.dispose();
+  }
 }
