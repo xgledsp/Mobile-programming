@@ -4,6 +4,7 @@ import 'package:mobile_programming/app_theme.dart';
 import 'package:mobile_programming/character_chat_page.dart';
 import 'package:mobile_programming/hodu/chat_message.dart';
 import 'package:mobile_programming/hodu/hodu_responder.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _EchoResponder implements HoduResponder {
   bool fail = false;
@@ -30,6 +31,9 @@ Future<void> _openChat(
 }
 
 void main() {
+  // The chat saves its history: give every test an empty fake storage.
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   sourceLabelTests();
 
   testWidgets('shows the greeting when the chat opens', (WidgetTester tester) async {

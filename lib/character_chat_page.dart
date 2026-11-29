@@ -7,6 +7,9 @@ import 'hodu/ai_client_factory.dart';
 import 'hodu/hodu_config.dart';
 import 'hodu/chat_message.dart';
 import 'hodu/guarded_responder.dart';
+import 'hodu/history/chat_history_page.dart';
+import 'hodu/history/chat_history_store.dart';
+import 'hodu/history/chat_session.dart';
 import 'hodu/hodu_responder.dart';
 import 'hodu/hybrid_responder.dart';
 import 'hodu/knowledge/knowledge_base.dart';
@@ -25,6 +28,10 @@ import 'hodu/knowledge_responder.dart';
 //   AI key set  -> HybridResponder: AI online, knowledge base offline
 //   no AI key   -> KnowledgeResponder: knowledge base only
 // Every brain sits behind the GuardedResponder (topic guard).
+//
+// History: every change is saved as a ChatSession (ChatHistoryStore).
+// When the page opens, the last chat is continued. "New Chat" starts an
+// empty chat (the old one stays in History), "History" opens the list.
 // ================================================================
 
 class CharacterChatPage extends StatefulWidget {
@@ -45,6 +52,7 @@ class CharacterChatPage extends StatefulWidget {
 
 class _CharacterChatPageState extends State<CharacterChatPage> {
   late final ChatController _chat;
+  late ChatSession _session;
   AiClient? _client;
   HybridResponder? _hybrid;
   final TextEditingController _input = TextEditingController();
@@ -62,17 +70,106 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
         language: widget.language,
       ),
     );
+    _session = ChatSession.start(DateTime.now());
     _chat.addHoduMessage(_greeting());
-    // Every time the chat changes, scroll down to the newest message.
+    // Every time the chat changes, scroll down to the newest message
+    // and save the chat.
     _chat.addListener(_scrollToBottom);
+    _chat.addListener(_saveSession);
     // Rebuild the send button when the text field becomes empty / not empty.
     _input.addListener(() => setState(() {}));
+    _continueLastChat();
+  }
+
+  // ------------------------------------------------------------ history
+
+  /// Opens the chat that was open last time, if it still exists.
+  Future<void> _continueLastChat() async {
+    final String? id = await ChatHistoryStore.instance.currentId();
+    final ChatSession? last =
+        id == null ? null : await ChatHistoryStore.instance.byId(id);
+    if (!mounted || last == null || _session.hasUserMessages) {
+      return; // nothing saved, or the user already started typing
+    }
+    _openSession(last);
+  }
+
+  void _openSession(ChatSession session) {
+    if (_chat.replaceMessages(session.messages)) {
+      _session = session;
+      ChatHistoryStore.instance.setCurrentId(session.id);
+    }
+  }
+
+  /// Saves the chat after every change (not while Hodu is still typing).
+  void _saveSession() {
+    if (_chat.isTyping) {
+      return;
+    }
+    _session = _session.withMessages(_chat.messages, DateTime.now());
+    if (_session.hasUserMessages) {
+      ChatHistoryStore.instance.save(_session);
+      ChatHistoryStore.instance.setCurrentId(_session.id);
+    }
+  }
+
+  /// "New Chat": the current chat stays in History, an empty one starts.
+  void _startNewChat() {
+    if (_chat.isTyping) {
+      return;
+    }
+    final bool hadQuestions = _session.hasUserMessages;
+    _session = ChatSession.start(DateTime.now());
+    _chat.replaceMessages(const []);
+    _chat.addHoduMessage(_greeting());
+    ChatHistoryStore.instance.setCurrentId(null);
+    if (hadQuestions) {
+      _showSnack(_isKorean
+          ? '새 대화를 시작했어요. 이전 대화는 기록에 저장됐어요.'
+          : 'New chat started. The previous one is saved in History.');
+    }
+  }
+
+  Future<void> _openHistory() async {
+    final String? chosenId = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => ChatHistoryPage(
+          language: widget.language,
+          currentSessionId: _session.hasUserMessages ? _session.id : null,
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (chosenId != null && chosenId != _session.id) {
+      final ChatSession? chosen =
+          await ChatHistoryStore.instance.byId(chosenId);
+      if (chosen != null && mounted) {
+        _openSession(chosen);
+      }
+      return;
+    }
+    // The open chat may have been deleted on the History page.
+    if (_session.hasUserMessages &&
+        await ChatHistoryStore.instance.byId(_session.id) == null) {
+      if (mounted) {
+        _startNewChat();
+      }
+    }
+  }
+
+  void _showSnack(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// AI with automatic offline fallback when a key (or proxy) is
   /// configured, otherwise only the offline knowledge base.
   HoduResponder _defaultBrain() {
-    final KnowledgeResponder offline = KnowledgeResponder(language: widget.language);
+    final KnowledgeResponder offline =
+        KnowledgeResponder(language: widget.language);
     final HoduConfig config = HoduConfig.fromEnvironment();
     if (!config.isAiEnabled) {
       return offline;
@@ -100,6 +197,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     _client?.close();
     _hybrid?.dispose();
     _chat.removeListener(_scrollToBottom);
+    _chat.removeListener(_saveSession);
     _chat.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -150,7 +248,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
             Expanded(
               child: ListenableBuilder(
                 listenable: _chat,
-                builder: (BuildContext context, Widget? _) => _buildMessageList(),
+                builder: (BuildContext context, Widget? _) =>
+                    _buildMessageList(),
               ),
             ),
             _buildInputBar(),
@@ -176,20 +275,65 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
             child: Icon(Icons.smart_toy, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Hodu (호두)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText),
-              ),
-              ListenableBuilder(
-                listenable: Listenable.merge([_chat, if (_hybrid != null) _hybrid!.isOnline]),
-                builder: (BuildContext context, Widget? _) => _buildStatusText(),
-              ),
-            ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Hodu (호두)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: darkText),
+                ),
+                ListenableBuilder(
+                  listenable: Listenable.merge(
+                      [_chat, if (_hybrid != null) _hybrid!.isOnline]),
+                  builder: (BuildContext context, Widget? _) =>
+                      _buildStatusText(),
+                ),
+              ],
+            ),
           ),
         ],
+      ),
+      actions: [
+        _headerButton(
+          icon: Icons.history,
+          label: _isKorean ? '기록' : 'History',
+          onPressed: _openHistory,
+        ),
+        const SizedBox(width: 6),
+        _headerButton(
+          icon: Icons.add_comment_outlined,
+          label: _isKorean ? '새 대화' : 'New Chat',
+          onPressed: _startNewChat,
+        ),
+        const SizedBox(width: 12),
+      ],
+    );
+  }
+
+  /// Light-blue pill button in the header ("History", "New Chat").
+  Widget _headerButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      label: Text(label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+      style: TextButton.styleFrom(
+        foregroundColor: primaryBlue,
+        backgroundColor: softBlue,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        minimumSize: const Size(0, 34),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const StadiumBorder(),
       ),
     );
   }
@@ -235,7 +379,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
                 minLines: 1,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  hintText: _isKorean ? '호두에게 메시지 보내기' : 'Message Hodu... 메시지 보내기',
+                  hintText:
+                      _isKorean ? '호두에게 메시지 보내기' : 'Message Hodu... 메시지 보내기',
                   hintStyle: const TextStyle(color: Colors.black38),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
@@ -243,7 +388,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
                   ),
                   filled: true,
                   fillColor: bgColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 ),
               ),
             ),
@@ -258,7 +404,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
                   disabledBackgroundColor: borderGray,
                   padding: const EdgeInsets.all(12),
                 ),
-                icon: const Icon(Icons.arrow_upward, color: Colors.white, size: 20),
+                icon: const Icon(Icons.arrow_upward,
+                    color: Colors.white, size: 20),
               ),
             ),
           ],
@@ -277,7 +424,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderGray),
         ),
-        child: Text(date, style: const TextStyle(fontSize: 12, color: lightText)),
+        child:
+            Text(date, style: const TextStyle(fontSize: 12, color: lightText)),
       ),
     );
   }
@@ -289,7 +437,8 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Column(
-        crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment:
+            isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Container(
             margin: EdgeInsets.only(bottom: hasRowBelow ? 4 : 16),
@@ -340,7 +489,9 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
             : 'AI answer · double-check important info';
       case ReplySource.knowledgeBase:
         icon = Icons.menu_book_outlined;
-        text = _isKorean ? '호두 가이드 · 오프라인에서도 사용 가능' : "Hodu's guide · works offline";
+        text = _isKorean
+            ? '호두 가이드 · 오프라인에서도 사용 가능'
+            : "Hodu's guide · works offline";
       case ReplySource.guard:
       case ReplySource.fallback:
       case null:
