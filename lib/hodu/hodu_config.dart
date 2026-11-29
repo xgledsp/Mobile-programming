@@ -34,7 +34,9 @@ class HoduConfig {
   static const Map<AiProvider, String> defaultModels = {
     AiProvider.gemini: 'gemini-3.5-flash-lite',
     AiProvider.claude: 'claude-opus-5-5',
-    AiProvider.groq: 'llama-3.3-70b-versatile',
+    // Tested 2026-11-29: the Llama models were not available for our key;
+    // gpt-oss-120b answered in <1 s with natural Korean.
+    AiProvider.groq: 'openai/gpt-oss-120b',
   };
 
   /// Model tried when the main one is busy. Claude has no backup here
@@ -42,7 +44,7 @@ class HoduConfig {
   static const Map<AiProvider, String> defaultBackupModels = {
     AiProvider.gemini: 'gemini-3.5-flash',
     AiProvider.claude: '',
-    AiProvider.groq: 'llama-3.1-8b-instant',
+    AiProvider.groq: 'openai/gpt-oss-20b',
   };
 
   final AiProvider provider;

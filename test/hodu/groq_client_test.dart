@@ -69,7 +69,7 @@ void main() {
         AiMessage.assistant('a1'),
         AiMessage.user('q2'),
       ]);
-      expect(body['model'], 'llama-3.3-70b-versatile');
+      expect(body['model'], 'openai/gpt-oss-120b');
       expect(body['messages'], [
         {'role': 'system', 'content': 'You are Hodu.'},
         {'role': 'user', 'content': 'q1'},
@@ -81,7 +81,9 @@ void main() {
     });
 
     test('normal models get no reasoning options', () async {
-      final Map<String, dynamic> body = await send();
+      final Map<String, dynamic> body = await send(
+        config: const HoduConfig(provider: AiProvider.groq, apiKey: 'k', model: 'qwen/qwen3.8-27b'),
+      );
       expect(body.containsKey('reasoning_effort'), isFalse);
     });
 
@@ -181,8 +183,8 @@ void main() {
     test('"groq" selects the Groq provider and its default models', () {
       final HoduConfig c = HoduConfig.fromValues(provider: 'Groq', apiKey: 'k');
       expect(c.provider, AiProvider.groq);
-      expect(c.model, 'llama-3.3-70b-versatile');
-      expect(c.backupModel, 'llama-3.1-8b-instant');
+      expect(c.model, 'openai/gpt-oss-120b');
+      expect(c.backupModel, 'openai/gpt-oss-20b');
     });
 
     test('factory creates a GroqClient', () {
