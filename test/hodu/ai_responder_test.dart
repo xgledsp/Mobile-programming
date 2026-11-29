@@ -151,4 +151,20 @@ void main() {
       expect(p, contains('해요체'));
     });
   });
+
+  group('plainText', () {
+    test('removes bold markers but keeps the words', () {
+      expect(AiResponder.plainText('Say **고마워** to friends.'), 'Say 고마워 to friends.');
+      expect(AiResponder.plainText('__Note__: bring a photo'), 'Note: bring a photo');
+    });
+
+    test('removes heading signs', () {
+      expect(AiResponder.plainText('## Documents\n• Passport'), 'Documents\n• Passport');
+    });
+
+    test('keeps lists, single stars and normal text', () {
+      const String text = '• Passport\n- ARC\n5 * 3 = 15';
+      expect(AiResponder.plainText(text), text);
+    });
+  });
 }

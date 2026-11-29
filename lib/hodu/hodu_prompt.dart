@@ -1,5 +1,6 @@
 import '../app_theme.dart';
 import 'knowledge/kb_entry.dart';
+import 'quests/quest_context.dart';
 
 // ================================================================
 // HODU SYSTEM PROMPT - the AI's instructions
@@ -20,10 +21,21 @@ class HoduPrompt {
   /// Verified knowledge-base entries matching the question ("grounding").
   final List<KbEntry> facts;
 
-  HoduPrompt({required this.language, DateTime? today, this.facts = const []})
-      : today = today ?? DateTime.now();
+  /// The user's quests (completed / current), for personal answers.
+  final QuestContext quests;
 
-  String build() => facts.isEmpty ? _base() : '${_base()}\n\n${_factsSection()}';
+  HoduPrompt({
+    required this.language,
+    DateTime? today,
+    this.facts = const [],
+    this.quests = QuestContext.empty,
+  }) : today = today ?? DateTime.now();
+
+  String build() => [
+        _base(),
+        if (quests.promptSection().isNotEmpty) quests.promptSection(),
+        if (facts.isNotEmpty) _factsSection(),
+      ].join('\n\n');
 
   /// The facts are wrapped in <facts> tags so the model can clearly see
   /// where they start and end.
