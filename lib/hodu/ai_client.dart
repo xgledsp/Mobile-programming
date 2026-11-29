@@ -5,7 +5,7 @@
 // Hodu can talk to different AI services:
 //
 //   GeminiClient  -> Google Gemini (free tier, used while developing)
-//   ClaudeClient  -> Anthropic Claude (paid, better quality)
+//   GroqClient    -> Groq (free tier, very fast, main provider)
 //
 // Both implement AiClient, so the rest of the app (AiResponder, chat
 // screen, tests) never needs to know which one is used. Switching is

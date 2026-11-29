@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile_programming/hodu/ai_client.dart';
 import 'package:mobile_programming/hodu/ai_client_factory.dart';
-import 'package:mobile_programming/hodu/claude_client.dart';
+import 'package:mobile_programming/hodu/groq_client.dart';
 import 'package:mobile_programming/hodu/gemini_client.dart';
 import 'package:mobile_programming/hodu/hodu_config.dart';
 
@@ -223,20 +223,22 @@ void main() {
     test('gemini is the default provider', () {
       expect(HoduConfig.fromValues().provider, AiProvider.gemini);
       expect(HoduConfig.fromValues(provider: 'GEMINI').provider, AiProvider.gemini);
-      expect(HoduConfig.fromValues(provider: ' Claude ').provider, AiProvider.claude);
+      expect(HoduConfig.fromValues(provider: ' Groq ').provider, AiProvider.groq);
+      expect(HoduConfig.fromValues(provider: 'claude').provider, AiProvider.gemini,
+          reason: 'Claude was removed, unknown names fall back to Gemini');
     });
 
     test('each provider has its own default model', () {
       expect(const HoduConfig().model, 'gemini-3.5-flash-lite');
-      expect(const HoduConfig(provider: AiProvider.claude).model, 'claude-opus-5-5');
+      expect(const HoduConfig(provider: AiProvider.groq).model, 'openai/gpt-oss-120b');
       expect(HoduConfig.fromValues(model: ' gemini-3.5-flash-lite ').model,
           'gemini-3.5-flash-lite');
     });
 
     test('createSingleClient picks the client for the provider', () {
       expect(createSingleClient(const HoduConfig(apiKey: 'k')), isA<GeminiClient>());
-      expect(createSingleClient(const HoduConfig(provider: AiProvider.claude, apiKey: 'k')),
-          isA<ClaudeClient>());
+      expect(createSingleClient(const HoduConfig(provider: AiProvider.groq, apiKey: 'k')),
+          isA<GroqClient>());
     });
   });
 }

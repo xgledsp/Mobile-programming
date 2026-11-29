@@ -10,11 +10,10 @@
 // hodu_secrets.json is in .gitignore. Copy hodu_secrets.example.json,
 // rename it and paste the key. Settings:
 //
-//   HODU_PROVIDER       - "groq" (free), "gemini" (free, default) or
-//                         "claude" (paid)
+//   HODU_PROVIDER       - "groq" (free, main) or "gemini" (free, default
+//                         when the line is empty)
 //   HODU_GROQ_API_KEY   - key for Groq     (console.groq.com)
 //   HODU_GEMINI_API_KEY - key for Gemini   (aistudio.google.com)
-//   HODU_CLAUDE_API_KEY - key for Claude   (console.anthropic.com)
 //   HODU_API_KEY        - old single key, used when the provider's own
 //                         key line is empty
 //   With one line per provider, switching is only HODU_PROVIDER.
@@ -26,24 +25,21 @@
 // uses its offline answers.
 // ================================================================
 
-enum AiProvider { gemini, claude, groq }
+enum AiProvider { gemini, groq }
 
 class HoduConfig {
   // Tested on 2026-11-16: gemini-3.5-flash-lite answered in ~1-2 s on the
   // free tier, gemini-3.8-flash often did not answer within 60 s.
   static const Map<AiProvider, String> defaultModels = {
     AiProvider.gemini: 'gemini-3.5-flash-lite',
-    AiProvider.claude: 'claude-opus-5-5',
     // Tested 2026-11-29: the Llama models were not available for our key;
     // gpt-oss-120b answered in <1 s with natural Korean.
     AiProvider.groq: 'openai/gpt-oss-120b',
   };
 
-  /// Model tried when the main one is busy. Claude has no backup here
-  /// because its API already falls back on the server side.
+  /// Model tried when the main one is busy.
   static const Map<AiProvider, String> defaultBackupModels = {
     AiProvider.gemini: 'gemini-3.5-flash',
-    AiProvider.claude: '',
     AiProvider.groq: 'openai/gpt-oss-20b',
   };
 
@@ -78,7 +74,6 @@ class HoduConfig {
         providerKeys: const {
           AiProvider.groq: String.fromEnvironment('HODU_GROQ_API_KEY'),
           AiProvider.gemini: String.fromEnvironment('HODU_GEMINI_API_KEY'),
-          AiProvider.claude: String.fromEnvironment('HODU_CLAUDE_API_KEY'),
         },
         fallbackKey: const String.fromEnvironment('HODU_API_KEY'),
       ),
@@ -133,11 +128,9 @@ class HoduConfig {
     return own.isNotEmpty ? own : fallbackKey.trim();
   }
 
-  /// "claude" -> claude, "groq" -> groq, anything else (or empty) -> gemini.
+  /// "groq" -> groq, anything else (or empty) -> gemini.
   static AiProvider parseProvider(String value) {
     switch (value.trim().toLowerCase()) {
-      case 'claude':
-        return AiProvider.claude;
       case 'groq':
         return AiProvider.groq;
       default:

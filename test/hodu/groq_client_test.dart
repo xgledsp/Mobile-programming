@@ -195,7 +195,6 @@ void main() {
       const Map<AiProvider, String> keys = {
         AiProvider.groq: 'gsk_1',
         AiProvider.gemini: 'gem_1',
-        AiProvider.claude: '',
       };
       expect(HoduConfig.pickKey(AiProvider.groq, providerKeys: keys), 'gsk_1');
       expect(HoduConfig.pickKey(AiProvider.gemini, providerKeys: keys), 'gem_1');
@@ -203,8 +202,8 @@ void main() {
 
     test('the old single HODU_API_KEY is used when the own line is empty', () {
       expect(
-        HoduConfig.pickKey(AiProvider.claude,
-            providerKeys: const {AiProvider.claude: ' '}, fallbackKey: 'old'),
+        HoduConfig.pickKey(AiProvider.gemini,
+            providerKeys: const {AiProvider.gemini: ' '}, fallbackKey: 'old'),
         'old',
       );
     });

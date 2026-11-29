@@ -77,7 +77,7 @@ The header under "Hodu (호두)" shows **Online** (green), **Offline mode** (ora
 ### Step 4 (AI part): AI clients
 `16ef7f3`
 - `AiClient` is one shared contract for every AI provider.
-- `GeminiClient` is for Google Gemini (free, used now). `ClaudeClient` is for Anthropic Claude (paid, possible later). **Switching provider is one setting, not a code change.**
+- `GroqClient` is for Groq (free, very fast, **main provider**, added later). `GeminiClient` is for Google Gemini (free, second provider). **Switching provider is one setting, not a code change.** (A Claude client was added first, then removed because the team has no paid key.)
 - Every problem becomes a clear error type: no internet, timeout, wrong key, too many requests, server busy, refusal.
 - `HoduConfig` reads the settings from `hodu_secrets.json`. The API key is **never in the code and never on GitHub** (the file is in `.gitignore`).
 - Shared-file changes: the `http` package was added to `pubspec.yaml`, and INTERNET permission was added to the Android manifest.
@@ -130,7 +130,7 @@ The header under "Hodu (호두)" shows **Online** (green), **Offline mode** (ora
 | 2 | `ff26b37` | Real chat screen: send, typing indicator, retry |
 | 3 | `c00a618` | Chat opens in the language chosen on onboarding |
 | 4 | `5035eea` | Bilingual topic guard |
-| 5 | `16ef7f3` | AI clients for Gemini (free) and Claude, shared interface |
+| 5 | `16ef7f3` | AI clients behind a shared interface (Gemini; Claude later removed) |
 | 6 | `8c1e40e` | Retries + backup model |
 | 7 | `52e6837` | AI responder + system prompt, connected to the chat |
 | 8 | `b8d6ffc` | Shared keyword matching (guard + knowledge base) |
@@ -156,7 +156,7 @@ lib/hodu/
 ├── text_match.dart            Korean/English keyword matching
 ├── ai_client.dart             shared AI contract + error types
 ├── gemini_client.dart         Google Gemini
-├── claude_client.dart         Anthropic Claude
+├── groq_client.dart           Groq (main provider)
 ├── resilient_ai_client.dart   retries + backup model
 ├── ai_client_factory.dart     picks the client from the settings
 ├── hodu_config.dart           settings (provider, key, model)
@@ -213,17 +213,19 @@ flutter test test/hodu
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `HODU_PROVIDER` | `gemini` (free) or `claude` (paid) | `gemini` |
-| `HODU_API_KEY` | key of that provider | (none, so offline only) |
-| `HODU_MODEL` | model to use | `gemini-3.5-flash-lite` |
-| `HODU_BACKUP_MODEL` | model to try when the main one is busy, or `none` | `gemini-3.5-flash` |
+| `HODU_PROVIDER` | `groq` or `gemini` (both free) | `gemini` when empty |
+| `HODU_GROQ_API_KEY` | Groq key (console.groq.com) | (none) |
+| `HODU_GEMINI_API_KEY` | Gemini key (aistudio.google.com) | (none) |
+| `HODU_API_KEY` | old single key, used if the provider's own line is empty | (none) |
+| `HODU_MODEL` | model to use | Groq: `openai/gpt-oss-120b` · Gemini: `gemini-3.5-flash-lite` |
+| `HODU_BACKUP_MODEL` | model to try when the main one is busy, or `none` | Groq: `openai/gpt-oss-20b` · Gemini: `gemini-3.5-flash` |
 | `HODU_API_URL` | our own proxy server (later) | (none) |
 
 ---
 
 ## 6. Known limits and next steps
 
-- **Free Gemini tier:** it has daily and per-minute limits and is sometimes slow. Google may also use free-tier chats to improve its products, so **do not type real passport or ARC numbers** while testing. For the final version, a paid key or Claude would give better quality, especially in Korean.
+- **Free Gemini tier:** it has daily and per-minute limits and is sometimes slow. Google may also use free-tier chats to improve its products, so **do not type real passport or ARC numbers** while testing. Groq (main provider since 2026-11-29) answers in under 1 second with natural Korean.
 - **API key in the app:** for the demo the key is built into the app. A real app should use a small proxy server (for example a Cloudflare Worker) so the key stays on the server. The code already supports this (`HODU_API_URL`).
 - **Keyword rules are simple:** they cannot catch everything, which is why unclear questions are not blocked and the AI instructions are a second layer.
 - **Knowledge base:** please check the answers in `kb_data.dart` against your own university's rules. To add an answer, copy one entry, give it a new `id`, and write both languages. The tests check automatically that the new entry is correct and can be found.

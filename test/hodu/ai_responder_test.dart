@@ -7,7 +7,7 @@ import 'package:mobile_programming/app_theme.dart';
 import 'package:mobile_programming/hodu/ai_client.dart';
 import 'package:mobile_programming/hodu/ai_responder.dart';
 import 'package:mobile_programming/hodu/chat_message.dart';
-import 'package:mobile_programming/hodu/claude_client.dart';
+import 'package:mobile_programming/hodu/groq_client.dart';
 import 'package:mobile_programming/hodu/hodu_config.dart';
 import 'package:mobile_programming/hodu/hodu_prompt.dart';
 
@@ -93,17 +93,19 @@ void main() {
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return http.Response.bytes(
           utf8.encode(jsonEncode({
-            'content': [
-              {'type': 'text', 'text': '외국인등록증은 출입국사무소에서 신청해요.'},
+            'choices': [
+              {
+                'message': {'role': 'assistant', 'content': '외국인등록증은 출입국사무소에서 신청해요.'},
+                'finish_reason': 'stop',
+              },
             ],
-            'stop_reason': 'end_turn',
           })),
           200,
         );
       });
 
       final AiResponder responder = AiResponder(
-        client: ClaudeClient(config: const HoduConfig(apiKey: 'k'), httpClient: mock),
+        client: GroqClient(config: const HoduConfig(provider: AiProvider.groq, apiKey: 'k'), httpClient: mock),
         language: AppLanguage.korean,
         clock: () => DateTime(2026, 11, 16),
       );
@@ -112,10 +114,12 @@ void main() {
 
       expect(reply.source, ReplySource.ai);
       expect(reply.text, contains('출입국사무소'));
-      expect(body['system'], contains('Hodu'));
-      expect(body['system'], contains('Korean (한국어)'));
-      expect(body['system'], contains('2026-11-16'));
-      expect(body['messages'], [
+      final List<dynamic> messages = body['messages'] as List<dynamic>;
+      final String system = (messages.first as Map<String, dynamic>)['content'] as String;
+      expect(system, contains('Hodu'));
+      expect(system, contains('Korean (한국어)'));
+      expect(system, contains('2026-11-16'));
+      expect(messages.skip(1).toList(), [
         {'role': 'user', 'content': 'ARC 어떻게 받아요?'},
       ]);
     });
@@ -123,7 +127,7 @@ void main() {
     test('API errors are passed on so the chat can show "retry"', () async {
       final MockClient mock = MockClient((_) async => http.Response('{}', 500));
       final AiResponder responder = AiResponder(
-        client: ClaudeClient(config: const HoduConfig(apiKey: 'k'), httpClient: mock),
+        client: GroqClient(config: const HoduConfig(provider: AiProvider.groq, apiKey: 'k'), httpClient: mock),
       );
       expect(
         () => responder.reply('hi', [_user('How do I get an ARC?')]),
