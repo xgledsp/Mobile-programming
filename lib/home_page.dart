@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'character_chat_page.dart';
+import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 import 'review_page.dart';
 import 'word_data.dart';
@@ -65,9 +66,16 @@ class HomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Hi, 안녕하세요',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: darkText),
+                // [Profile] Shows the name from Edit profile, e.g.
+                // "Hi, Sarah! 안녕하세요". Updates right after saving.
+                ValueListenableBuilder<UserProfile>(
+                  valueListenable: ProfileStore.instance.profile,
+                  builder: (BuildContext context, UserProfile profile, Widget? _) => Text(
+                    profile.firstName.isEmpty
+                        ? 'Hi, 안녕하세요'
+                        : 'Hi, ${profile.firstName}! 안녕하세요',
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: darkText),
+                  ),
                 ),
                 const SizedBox(height: 30),
 

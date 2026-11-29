@@ -16,6 +16,7 @@ import 'hodu/knowledge/knowledge_base.dart';
 import 'hodu/knowledge_responder.dart';
 import 'hodu/quests/quest_context.dart';
 import 'hodu/quests/quest_focus.dart';
+import 'profile/profile_store.dart';
 import 'quest_data.dart';
 
 // ================================================================
@@ -239,11 +240,15 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     super.dispose();
   }
 
-  String _greeting() => _isKorean
-      ? '안녕하세요! 저는 호두예요. 비자, 기숙사, 은행, 학교 생활 등 한국 생활에 대해 '
-          '무엇이든 물어보세요.'
-      : "Hi! I'm Hodu (호두). Ask me anything about life in Korea — visas, "
-          'dorms, banks, school notices and more.';
+  /// Uses the name from Edit profile when there is one.
+  String _greeting() {
+    final String name = ProfileStore.instance.profile.value.firstName;
+    return _isKorean
+        ? '안녕하세요${name.isEmpty ? '' : ', $name님'}! 저는 호두예요. 비자, 기숙사, 은행, '
+            '학교 생활 등 한국 생활에 대해 무엇이든 물어보세요.'
+        : "Hi${name.isEmpty ? '' : ' $name'}! I'm Hodu (호두). Ask me anything about life "
+            'in Korea — visas, dorms, banks, school notices and more.';
+  }
 
   bool get _canSend => _input.text.trim().isNotEmpty && !_chat.isTyping;
 
