@@ -10,8 +10,10 @@ class HomePage extends StatelessWidget {
   final AppLanguage language;
   const HomePage({super.key, required this.language});
 
+  // rootNavigator: the quiz pages stay full screen (no bottom bar), even
+  // though the Home tab now has its own navigation stack for Hodu.
   void _openQuiz(BuildContext context) {
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => const WordQuizPage(),
       ),
@@ -20,7 +22,7 @@ class HomePage extends StatelessWidget {
 
   // Goes straight to the review page. From there "Next word" starts the quiz.
   void _openReview(BuildContext context) {
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (BuildContext reviewContext) => ReviewPage(
           history: List<ReviewEntry>.of(QuizSession.instance.history),
