@@ -125,11 +125,16 @@ class ChatHistoryPage extends StatefulWidget {
   /// Replaceable in tests (null = the real time).
   final DateTime Function()? clock;
 
+  /// Korean title of a quest by id (shown under a chat about that quest).
+  /// Returns null for unknown or deleted quests.
+  final String? Function(String questId)? questTitle;
+
   const ChatHistoryPage({
     super.key,
     this.language = AppLanguage.english,
     this.currentSessionId,
     this.clock,
+    this.questTitle,
   });
 
   @override
@@ -361,6 +366,12 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
   Widget _buildTile(ChatSession session, HistoryGroup group) {
     final bool isCurrent = session.id == widget.currentSessionId;
     final TopicCategory? topic = session.topic;
+    // The quest the chat was about wins over the general topic.
+    final String? questId = session.questId;
+    final String? quest =
+        questId == null ? null : widget.questTitle?.call(questId);
+    final String? about =
+        quest ?? (topic == null ? null : topicLabel(topic, korean: true));
     // Today and yesterday show the time, older chats show the date.
     final String when =
         group == HistoryGroup.today || group == HistoryGroup.yesterday
@@ -403,11 +414,11 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                         style: const TextStyle(fontSize: 13, color: lightText),
                       ),
                     ],
-                    if (topic != null || isCurrent) ...[
+                    if (about != null || isCurrent) ...[
                       const SizedBox(height: 3),
                       Text(
                         [
-                          if (topic != null) topicLabel(topic, korean: true),
+                          if (about != null) about,
                           if (isCurrent) _s.current,
                         ].join(' · '),
                         style: TextStyle(

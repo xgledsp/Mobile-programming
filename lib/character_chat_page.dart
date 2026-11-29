@@ -14,6 +14,9 @@ import 'hodu/hodu_responder.dart';
 import 'hodu/hybrid_responder.dart';
 import 'hodu/knowledge/knowledge_base.dart';
 import 'hodu/knowledge_responder.dart';
+import 'hodu/quests/quest_context.dart';
+import 'hodu/quests/quest_focus.dart';
+import 'quest_data.dart';
 
 // ================================================================
 // HODU CHAT PAGE
@@ -53,6 +56,10 @@ class CharacterChatPage extends StatefulWidget {
 class _CharacterChatPageState extends State<CharacterChatPage> {
   late final ChatController _chat;
   late ChatSession _session;
+
+  /// The user's quests (banner + "Open quest" buttons). Reloaded after
+  /// every answer, because quests change on the Quests tab.
+  QuestContext _quests = QuestContext.empty;
   AiClient? _client;
   HybridResponder? _hybrid;
   final TextEditingController _input = TextEditingController();
@@ -79,6 +86,29 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     // Rebuild the send button when the text field becomes empty / not empty.
     _input.addListener(() => setState(() {}));
     _continueLastChat();
+    _refreshQuests();
+    _chat.addListener(_refreshQuestsAfterAnswer);
+  }
+
+  // ------------------------------------------------------------ quests
+
+  Future<void> _refreshQuests() async {
+    final QuestContext quests = await QuestContext.load();
+    if (mounted) {
+      setState(() => _quests = quests);
+    }
+  }
+
+  void _refreshQuestsAfterAnswer() {
+    if (!_chat.isTyping) {
+      _refreshQuests();
+    }
+  }
+
+  /// "Open quest": close the chat and show the quest on the Quests tab.
+  void _openQuest(String questId) {
+    QuestFocus.instance.open(questId);
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
   // ------------------------------------------------------------ history
@@ -136,6 +166,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
         builder: (_) => ChatHistoryPage(
           language: widget.language,
           currentSessionId: _session.hasUserMessages ? _session.id : null,
+          questTitle: (String id) => _quests.byId(id)?.titleKo,
         ),
       ),
     );
@@ -168,8 +199,10 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
   /// AI with automatic offline fallback when a key (or proxy) is
   /// configured, otherwise only the offline knowledge base.
   HoduResponder _defaultBrain() {
-    final KnowledgeResponder offline =
-        KnowledgeResponder(language: widget.language);
+    final KnowledgeResponder offline = KnowledgeResponder(
+      language: widget.language,
+      loadQuests: QuestContext.load,
+    );
     final HoduConfig config = HoduConfig.fromEnvironment();
     if (!config.isAiEnabled) {
       return offline;
@@ -180,6 +213,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
         client: _client!,
         language: widget.language,
         knowledgeBase: const KnowledgeBase(),
+        loadQuests: QuestContext.load,
       ),
       offline: offline,
     );
@@ -198,6 +232,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     _hybrid?.dispose();
     _chat.removeListener(_scrollToBottom);
     _chat.removeListener(_saveSession);
+    _chat.removeListener(_refreshQuestsAfterAnswer);
     _chat.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -245,6 +280,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
       body: ResponsiveLayout(
         child: Column(
           children: [
+            _buildQuestBanner(),
             Expanded(
               child: ListenableBuilder(
                 listenable: _chat,
@@ -460,18 +496,117 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
                 ),
               ],
             ),
-            child: Text(
-              message.text,
-              style: TextStyle(
-                color: isUser ? Colors.white : darkText,
-                fontSize: 14,
-                height: 1.4,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  message.text,
+                  style: TextStyle(
+                    color: isUser ? Colors.white : darkText,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                if (!isUser) ..._questButton(message.questId),
+              ],
             ),
           ),
           if (message.isFailed) _buildRetryRow(),
           if (label != null) label,
         ],
+      ),
+    );
+  }
+
+  /// "Open quest: 기숙사 입주 →" inside Hodu's bubble. Hidden when the
+  /// quest was deleted in the meantime.
+  List<Widget> _questButton(String? questId) {
+    final Quest? quest = _quests.byId(questId);
+    if (quest == null) {
+      return const [];
+    }
+    return [
+      const SizedBox(height: 12),
+      Material(
+        color: softBlue,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _openQuest(quest.id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.flag_outlined, size: 18, color: primaryBlue),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${_isKorean ? '퀘스트 열기' : 'Open quest'}: ${quest.titleKo}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: primaryBlue,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.arrow_forward, size: 18, color: primaryBlue),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// "Hodu remembers: ✓ 입국 준비 ✓ 휴대폰 개통 — now on 기숙사 입주".
+  /// Tap it to open the current quest. Hidden when there are no quests.
+  Widget _buildQuestBanner() {
+    if (_quests.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final List<Quest> done = _quests.completed;
+    final Quest? now = _quests.current;
+    // Only the last three finished quests fit on the banner.
+    final List<Quest> shown =
+        done.length > 3 ? done.sublist(done.length - 3) : done;
+    final String more = done.length > 3 ? '+${done.length - 3} ' : '';
+    final String checks = shown.map((Quest q) => '✓ ${q.titleKo}').join(' ');
+
+    final String prefix = _isKorean ? '호두가 기억해요: ' : 'Hodu remembers: ';
+    final String tail = now == null
+        ? (_isKorean ? ' — 모든 퀘스트 완료!' : ' — all quests done!')
+        : (_isKorean ? '지금: ${now.titleKo}' : 'now on ${now.titleKo}');
+    final String text = done.isEmpty
+        ? '$prefix$tail'
+        : '$prefix$more$checks${now == null ? tail : ' — $tail'}';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Material(
+        color: softBlue,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: now == null ? null : () => _openQuest(now.id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.check, size: 18, color: primaryBlue),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: const TextStyle(
+                        fontSize: 13, height: 1.35, color: primaryBlue),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

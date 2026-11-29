@@ -79,6 +79,16 @@ class ChatSession {
     return a == null ? '' : shorten(a.text.split('\n').first, previewLength);
   }
 
+  /// The quest Hodu's latest linked answer was about, or null.
+  String? get questId {
+    for (final ChatMessage m in messages.reversed) {
+      if (m.questId != null) {
+        return m.questId;
+      }
+    }
+    return null;
+  }
+
   /// Main topic of the first question, or null.
   TopicCategory? get topic {
     final ChatMessage? q = _firstQuestion;
