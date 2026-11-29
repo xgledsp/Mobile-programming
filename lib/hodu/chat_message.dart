@@ -39,6 +39,9 @@ class ChatMessage {
   /// Only set for Hodu's messages.
   final ReplySource? source;
 
+  /// The user's quest this answer is about ("Open quest" button), or null.
+  final String? questId;
+
   const ChatMessage({
     required this.id,
     required this.role,
@@ -46,6 +49,7 @@ class ChatMessage {
     required this.createdAt,
     this.status = MessageStatus.sent,
     this.source,
+    this.questId,
   });
 
   bool get isUser => role == ChatRole.user;
@@ -59,6 +63,7 @@ class ChatMessage {
       createdAt: createdAt,
       status: status ?? this.status,
       source: source,
+      questId: questId,
     );
   }
 
@@ -73,6 +78,7 @@ class ChatMessage {
         'createdAt': createdAt.toIso8601String(),
         'status': status.name,
         if (source != null) 'source': source!.name,
+        if (questId != null) 'questId': questId,
       };
 
   /// Reads a saved message. Unknown values fall back to safe defaults,
@@ -82,11 +88,13 @@ class ChatMessage {
       id: json['id'] as String? ?? '',
       role: _byName(ChatRole.values, json['role'], ChatRole.hodu),
       text: json['text'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime(2000),
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime(2000),
       status: _byName(MessageStatus.values, json['status'], MessageStatus.sent),
       source: json['source'] == null
           ? null
           : _byName<ReplySource?>(ReplySource.values, json['source'], null),
+      questId: json['questId'] is String ? json['questId'] as String : null,
     );
   }
 
@@ -108,5 +116,8 @@ class HoduReply {
   final String text;
   final ReplySource source;
 
-  const HoduReply(this.text, this.source);
+  /// The user's quest this answer is about, or null.
+  final String? questId;
+
+  const HoduReply(this.text, this.source, {this.questId});
 }
