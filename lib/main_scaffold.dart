@@ -8,6 +8,7 @@ import 'quests_page.dart';
 import 'notice_page.dart';
 import 'culture_page.dart';
 import 'me_page.dart';
+import 'hodu/quests/quest_focus.dart';
 
 class _NavItem {
   final IconData icon;
@@ -40,6 +41,28 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+
+  // [Hodu] "Open quest" in the Hodu chat -> switch to the Quests tab.
+  // The Quests tab itself scrolls to the quest and highlights it.
+  static const int _questsTab = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    QuestFocus.instance.addListener(_showQuestsTab);
+  }
+
+  @override
+  void dispose() {
+    QuestFocus.instance.removeListener(_showQuestsTab);
+    super.dispose();
+  }
+
+  void _showQuestsTab() {
+    if (QuestFocus.instance.questId != null) {
+      _onTabSelected(_questsTab);
+    }
+  }
 
   late final List<Widget> _pages = [
     HomePage(language: widget.language),
