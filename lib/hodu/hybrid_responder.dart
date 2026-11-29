@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../services/connectivity_service.dart';
 
 import 'ai_client.dart';
 import 'chat_message.dart';
@@ -44,6 +45,28 @@ class HybridResponder implements HoduResponder {
   /// True while the AI is skipped because we recently were offline.
   bool get isPaused => _skipAiUntil != null && _clock().isBefore(_skipAiUntil!);
 
+  void _handleConnectivityChange() {
+    final ConnectivityService connectivity =
+        ConnectivityService.instance;
+
+    if (connectivity.isOffline) {
+      isOnline.value = false;
+
+      _skipAiUntil = _clock().add(offlinePause);
+    } else if (connectivity.hasInternet) {
+      // Internet has returned.
+      // Allow Hodu to try the online AI again.
+      _skipAiUntil = null;
+
+      isOnline.value = true;
+
+      if (lastError?.kind == AiErrorKind.network ||
+          lastError?.kind == AiErrorKind.timeout) {
+        lastError = null;
+      }
+    }
+  }
+
   @override
   Future<HoduReply> reply(String question, List<ChatMessage> history) async {
     if (isPaused) {
@@ -52,8 +75,11 @@ class HybridResponder implements HoduResponder {
 
     try {
       final HoduReply reply = await online.reply(question, history);
+
       _skipAiUntil = null;
+      lastError = null;
       isOnline.value = true;
+
       return reply;
     } on AiException catch (error) {
       lastError = error;

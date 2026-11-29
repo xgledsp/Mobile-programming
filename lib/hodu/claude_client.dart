@@ -60,11 +60,25 @@ class ClaudeClient implements AiClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const AiException(AiErrorKind.timeout, 'The AI took too long to answer.');
+      throw const AiException(
+        AiErrorKind.timeout,
+        'The AI took too long to answer.',
+      );
     } on SocketException catch (e) {
-      throw AiException(AiErrorKind.network, 'No connection: ${e.message}');
+      throw AiException(
+        AiErrorKind.network,
+        'No connection: ${e.message}',
+      );
+    } on IOException catch (e) {
+      throw AiException(
+        AiErrorKind.network,
+        'Network problem: $e',
+      );
     } on http.ClientException catch (e) {
-      throw AiException(AiErrorKind.network, 'Connection problem: ${e.message}');
+      throw AiException(
+        AiErrorKind.network,
+        'Connection problem: ${e.message}',
+      );
     }
 
     if (response.statusCode != 200) {

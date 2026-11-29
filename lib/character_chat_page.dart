@@ -144,6 +144,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: _buildAppBar(),
+
       body: ResponsiveLayout(
         child: Column(
           children: [
@@ -157,6 +158,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
           ],
         ),
       ),
+
     );
   }
 
@@ -263,6 +265,40 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildOfflineNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 10,
+      ),
+      color: Colors.orange.shade50,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.wifi_off,
+            size: 17,
+            color: Colors.orange.shade900,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _isKorean
+                  ? 'AI 서비스에 연결할 수 없어요. Wi-Fi 또는 모바일 데이터를 확인해 주세요. 호두 오프라인 가이드는 계속 사용할 수 있어요.'
+                  : 'Hodu cannot reach the AI service. Check Wi-Fi or mobile data; the offline guide is still available.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.orange.shade900,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

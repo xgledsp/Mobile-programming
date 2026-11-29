@@ -87,6 +87,9 @@ class AiException implements Exception {
 
   /// Maps an HTTP status code to an error kind (same for every provider).
   static AiErrorKind kindForStatus(int status) {
+    if (status == 408) {
+      return AiErrorKind.timeout;
+    }
     if (status == 401 || status == 403) {
       return AiErrorKind.auth;
     }
