@@ -84,25 +84,33 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!errors.isEmpty) {
       return;
     }
+    if (!_isDirty) {
+      _showSnack(_t('No changes to save', '저장할 변경 내용이 없어요'));
+      return;
+    }
 
     setState(() => _saving = true);
     await _store.save(
       name: _name.text,
       email: _email.text,
-      newPassword: wantsNewPassword(_new.text, _confirm.text) ? _new.text : null,
+      // Validation above guarantees a valid new password when any
+      // password field was filled in.
+      newPassword: _new.text.isEmpty ? null : _new.text,
     );
     if (!mounted) {
       return;
     }
     final bool passwordChanged = _new.text.isNotEmpty;
+    _showSnack(passwordChanged
+        ? _t('Profile and password saved', '프로필과 비밀번호를 저장했어요')
+        : _t('Profile saved', '프로필을 저장했어요'));
+    Navigator.of(context).pop(true);
+  }
+
+  void _showSnack(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(passwordChanged
-            ? _t('Profile and password saved', '프로필과 비밀번호를 저장했어요')
-            : _t('Profile saved', '프로필을 저장했어요')),
-      ));
-    Navigator.of(context).pop(true);
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Cancel / back: asks before throwing away unsaved changes.

@@ -232,8 +232,14 @@ void main() {
           isTrue);
     });
 
-    test('a typed current password alone does not change anything', () {
-      expect(check(current: 'whatever').isEmpty, isTrue);
+    test('typing only the current password asks for a new one (never ignored)', () {
+      final ProfileFormErrors e = check(current: 'oldpassword');
+      expect(e.isEmpty, isFalse);
+      expect(e.newPassword, 'Enter a new password, or clear the current password field');
+    });
+
+    test('typing only the confirm field also asks for the new password', () {
+      expect(check(current: 'oldpassword', confirm: 'longpassword').newPassword, isNotNull);
     });
 
     test('messages are Korean in Korean mode', () {
@@ -344,6 +350,27 @@ void main() {
       await save(tester);
       expect(find.text('Profile and password saved'), findsOneWidget);
       expect(ProfileStore.instance.checkPassword('newpassword1'), isTrue);
+    });
+
+    testWidgets('only the current password typed: error, nothing saved, no success message',
+        (WidgetTester tester) async {
+      await ProfileStore.instance.save(name: 'Sarah', email: 's@ex.com', newPassword: 'oldpassword');
+      await openPage(tester);
+      await tester.enterText(field('Current password'), 'oldpassword');
+      await save(tester);
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.text('Enter a new password, or clear the current password field'), findsOneWidget);
+      expect(find.textContaining('saved'), findsNothing);
+      expect(ProfileStore.instance.checkPassword('oldpassword'), isTrue);
+    });
+
+    testWidgets('Save without any change says so and stays open', (WidgetTester tester) async {
+      await ProfileStore.instance.save(name: 'Sarah', email: 's@ex.com');
+      await openPage(tester);
+      await save(tester);
+      expect(find.text('No changes to save'), findsOneWidget);
+      expect(find.byType(ProfilePage), findsOneWidget);
     });
 
     testWidgets('without a password yet, the current password field is off',

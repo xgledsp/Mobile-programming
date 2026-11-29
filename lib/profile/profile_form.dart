@@ -6,9 +6,10 @@
 //
 //   name     -> required, max 40 characters
 //   email    -> required, must look like name@domain.xx
-//   password -> only checked when the user types a new one:
-//               at least 8 characters, both new fields equal, and the
-//               current password must be right (if one is set)
+//   password -> checked as soon as ANY password field has text:
+//               a new password is needed (typing only the current one
+//               is not enough), at least 8 characters, both new fields
+//               equal, and the current password must be right (if set)
 // ================================================================
 
 class ProfileFormErrors {
@@ -39,9 +40,11 @@ const int minPasswordLength = 8;
 
 final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
 
-/// True when the user wants to change the password.
-bool wantsNewPassword(String newPassword, String confirmPassword) =>
-    newPassword.isNotEmpty || confirmPassword.isNotEmpty;
+/// True when the user started a password change: text in any of the
+/// three password fields. Typing only the current password also counts,
+/// so it is never silently ignored.
+bool wantsNewPassword(String currentPassword, String newPassword, String confirmPassword) =>
+    currentPassword.isNotEmpty || newPassword.isNotEmpty || confirmPassword.isNotEmpty;
 
 ProfileFormErrors validateProfileForm({
   required String name,
@@ -72,8 +75,11 @@ ProfileFormErrors validateProfileForm({
   String? currentError;
   String? newError;
   String? confirmError;
-  if (wantsNewPassword(newPassword, confirmPassword)) {
-    if (newPassword.length < minPasswordLength) {
+  if (wantsNewPassword(currentPassword, newPassword, confirmPassword)) {
+    if (newPassword.isEmpty) {
+      newError = t('Enter a new password, or clear the current password field',
+          '새 비밀번호를 입력하거나, 현재 비밀번호 칸을 비워 주세요');
+    } else if (newPassword.length < minPasswordLength) {
       newError = t('Use at least $minPasswordLength characters',
           '$minPasswordLength자 이상 입력해 주세요');
     }
