@@ -1,15 +1,368 @@
 import 'package:flutter/material.dart';
-import 'app_theme.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+import 'app_theme.dart';
+import 'profile/profile_form.dart';
+import 'profile/profile_store.dart';
+
+// ================================================================
+// EDIT PROFILE PAGE (opened from Me -> "edit your profile")
+// ================================================================
+//
+//  ┌ Header ......... back, "Edit your profile", subtitle, picture
+//  ├ Fields ......... name, email, current / new / confirm password
+//  │                  (eye button shows or hides a password)
+//  ├ Hint ........... leave new password empty to keep the old one
+//  └ Buttons ........ Save changes, Cancel
+//
+// Saved on the phone by ProfileStore; passwords only as a hash.
+// Closing with unsaved changes asks first.
+// ================================================================
+
+class ProfilePage extends StatefulWidget {
+  final AppLanguage language;
+
+  const ProfilePage({super.key, this.language = AppLanguage.english});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final ProfileStore _store = ProfileStore.instance;
+
+  late final TextEditingController _name =
+      TextEditingController(text: _store.profile.value.name);
+  late final TextEditingController _email =
+      TextEditingController(text: _store.profile.value.email);
+  final TextEditingController _current = TextEditingController();
+  final TextEditingController _new = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+
+  // Which password fields show their text (eye button).
+  bool _showCurrent = false;
+  bool _showNew = false;
+  bool _showConfirm = false;
+
+  ProfileFormErrors _errors = const ProfileFormErrors();
+  bool _saving = false;
+
+  bool get _ko => widget.language == AppLanguage.korean;
+  String _t(String en, String ko) => _ko ? ko : en;
+
+  bool get _hasPassword => _store.profile.value.hasPassword;
+
+  /// True when something was typed that is not saved yet.
+  bool get _isDirty =>
+      _name.text != _store.profile.value.name ||
+      _email.text != _store.profile.value.email ||
+      _current.text.isNotEmpty ||
+      _new.text.isNotEmpty ||
+      _confirm.text.isNotEmpty;
+
+  @override
+  void dispose() {
+    for (final TextEditingController c in [_name, _email, _current, _new, _confirm]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  Future<void> _save() async {
+    final ProfileFormErrors errors = validateProfileForm(
+      name: _name.text,
+      email: _email.text,
+      currentPassword: _current.text,
+      newPassword: _new.text,
+      confirmPassword: _confirm.text,
+      hasPassword: _hasPassword,
+      isCurrentPasswordRight: _store.checkPassword,
+      korean: _ko,
+    );
+    setState(() => _errors = errors);
+    if (!errors.isEmpty) {
+      return;
+    }
+
+    setState(() => _saving = true);
+    await _store.save(
+      name: _name.text,
+      email: _email.text,
+      newPassword: wantsNewPassword(_new.text, _confirm.text) ? _new.text : null,
+    );
+    if (!mounted) {
+      return;
+    }
+    final bool passwordChanged = _new.text.isNotEmpty;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(passwordChanged
+            ? _t('Profile and password saved', '프로필과 비밀번호를 저장했어요')
+            : _t('Profile saved', '프로필을 저장했어요')),
+      ));
+    Navigator.of(context).pop(true);
+  }
+
+  /// Cancel / back: asks before throwing away unsaved changes.
+  Future<void> _close() async {
+    if (!_isDirty) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    final bool? discard = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(_t('Discard changes?', '변경 내용을 버릴까요?')),
+        content: Text(_t('Your changes have not been saved.', '변경한 내용이 저장되지 않았어요.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(_t('Keep editing', '계속 수정')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(_t('Discard', '버리기')),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      Navigator.of(context).pop(false);
+    }
+  }
+
+  // ---------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: bgColor,
-      body: Center(
-        child: Text('My Page Placeholder', style: TextStyle(fontSize: 18, color: lightText)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) {
+          _close();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: ResponsiveLayout(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 20),
+                _field(
+                  label: _t('Your name', '이름'),
+                  controller: _name,
+                  error: _errors.name,
+                  keyboard: TextInputType.name,
+                ),
+                _field(
+                  label: _t('Email address', '이메일 주소'),
+                  controller: _email,
+                  error: _errors.email,
+                  keyboard: TextInputType.emailAddress,
+                ),
+                const SizedBox(height: 8),
+                _passwordField(
+                  label: _t('Current password', '현재 비밀번호'),
+                  controller: _current,
+                  error: _errors.currentPassword,
+                  visible: _showCurrent,
+                  onToggle: () => setState(() => _showCurrent = !_showCurrent),
+                  hint: _hasPassword
+                      ? _t('Enter your current password', '현재 비밀번호 입력')
+                      : _t('No password set yet', '아직 비밀번호가 없어요'),
+                  enabled: _hasPassword,
+                ),
+                _passwordField(
+                  label: _t('New password', '새 비밀번호'),
+                  controller: _new,
+                  error: _errors.newPassword,
+                  visible: _showNew,
+                  onToggle: () => setState(() => _showNew = !_showNew),
+                  hint: _t('Enter a new password', '새 비밀번호 입력'),
+                ),
+                _passwordField(
+                  label: _t('Confirm new password', '새 비밀번호 확인'),
+                  controller: _confirm,
+                  error: _errors.confirmPassword,
+                  visible: _showConfirm,
+                  onToggle: () => setState(() => _showConfirm = !_showConfirm),
+                  hint: _t('Re-enter your new password', '새 비밀번호 다시 입력'),
+                ),
+                Text(
+                  _t('Leave the new password fields blank to keep your current password.',
+                      '현재 비밀번호를 유지하려면 새 비밀번호 칸을 비워 두세요.'),
+                  style: const TextStyle(fontSize: 12, height: 1.4, color: lightText),
+                ),
+                const SizedBox(height: 28),
+                SizedBox(
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryBlue,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : Text(_t('Save changes', '변경 내용 저장'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: TextButton(
+                    onPressed: _saving ? null : _close,
+                    child: Text(_t('Cancel', '취소'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700, color: primaryBlue)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+              icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: darkText),
+              onPressed: _close,
+            ),
+            const Spacer(),
+            // Placeholder for the Korea illustration from Figma.
+            const CircleAvatar(
+              radius: 36,
+              backgroundColor: softBlue,
+              child: Icon(Icons.location_city, size: 36, color: primaryBlue),
+            ),
+          ],
+        ),
+        Text(
+          _t('Edit your profile', '프로필 수정'),
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: darkText),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _t('Keep your account details up to date.', '계정 정보를 최신으로 유지하세요.'),
+          style: const TextStyle(fontSize: 15, color: lightText),
+        ),
+      ],
+    );
+  }
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: lightText)),
+      );
+
+  InputDecoration _decoration({String? hint, String? error, Widget? suffix}) {
+    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: lightText),
+      errorText: error,
+      errorMaxLines: 2,
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      border: border(borderGray),
+      enabledBorder: border(borderGray),
+      disabledBorder: border(borderGray),
+      focusedBorder: border(primaryBlue, 1.5),
+      errorBorder: border(Colors.red.shade400),
+      focusedErrorBorder: border(Colors.red.shade400, 1.5),
+    );
+  }
+
+  Widget _field({
+    required String label,
+    required TextEditingController controller,
+    required String? error,
+    TextInputType? keyboard,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(label),
+          TextField(
+            controller: controller,
+            keyboardType: keyboard,
+            textInputAction: TextInputAction.next,
+            style: const TextStyle(fontSize: 16, color: darkText),
+            decoration: _decoration(error: error),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _passwordField({
+    required String label,
+    required TextEditingController controller,
+    required String? error,
+    required bool visible,
+    required VoidCallback onToggle,
+    required String hint,
+    bool enabled = true,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(label),
+          TextField(
+            controller: controller,
+            enabled: enabled,
+            obscureText: !visible,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.next,
+            style: const TextStyle(fontSize: 16, color: darkText),
+            decoration: _decoration(
+              hint: hint,
+              error: error,
+              suffix: enabled
+                  ? IconButton(
+                      tooltip: visible
+                          ? _t('Hide password', '비밀번호 숨기기')
+                          : _t('Show password', '비밀번호 보기'),
+                      icon: Icon(
+                        visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        color: lightText,
+                      ),
+                      onPressed: onToggle,
+                    )
+                  : null,
+            ),
+          ),
+        ],
       ),
     );
   }

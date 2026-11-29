@@ -4,6 +4,7 @@ import 'app_theme.dart';
 import 'event_form_sheet.dart';
 import 'me_models.dart';
 import 'me_strings.dart';
+import 'profile_page.dart';
 
 // ================================================================
 // 실제 Me 화면
@@ -136,13 +137,12 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         ElevatedButton(
-          // The profile screen is not built yet: the button is clickable
-          // and only shows a message for now.
-          onPressed: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(s.profileComingSoon)));
-          },
+          // [Profile] Opens the Edit profile page.
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<bool>(
+              builder: (_) => ProfilePage(language: s.language),
+            ),
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: primaryBlue,
             foregroundColor: Colors.white,
