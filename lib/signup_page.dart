@@ -1,122 +1,362 @@
+
 import 'package:flutter/material.dart';
+
 import 'app_theme.dart';
 import 'main_scaffold.dart';
+import 'profile/profile_store.dart';
 
 class SignupPage extends StatefulWidget {
   final AppLanguage language;
-  const SignupPage({super.key, required this.language});
+
+  const SignupPage({
+    super.key,
+    required this.language,
+  });
 
   @override
   State<SignupPage> createState() => _SignupPageState();
 }
 
 class _SignupPageState extends State<SignupPage> {
-  // 처음에는 체크 안 된 상태
+  final ProfileStore _store = ProfileStore.instance;
+
+  final TextEditingController _nameController =
+  TextEditingController();
+
+  final TextEditingController _emailController =
+  TextEditingController();
+
+  final TextEditingController _passwordController =
+  TextEditingController();
+
+  final TextEditingController _confirmController =
+  TextEditingController();
+
   bool _agreed = false;
+  bool _creating = false;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+  }
+
+  // --------------------------------------------------------------
+  // CREATE ACCOUNT
+  // --------------------------------------------------------------
+
+  Future<void> _createAccount() async {
+    if (_creating) return;
+
+    final String name = _nameController.text.trim();
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text;
+    final String confirmation = _confirmController.text;
+
+    // Name validation.
+    if (name.isEmpty) {
+      _showMessage('Please enter your name.');
+      return;
+    }
+
+    if (name.length > 40) {
+      _showMessage('Your name must be 40 characters or fewer.');
+      return;
+    }
+
+    // Email validation.
+    final RegExp emailPattern =
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+
+    if (!emailPattern.hasMatch(email)) {
+      _showMessage('Please enter a valid email address.');
+      return;
+    }
+
+    // Password validation.
+    if (password.length < 8) {
+      _showMessage(
+        'Your password must contain at least 8 characters.',
+      );
+      return;
+    }
+
+    if (confirmation != password) {
+      _showMessage('Your passwords do not match.');
+      return;
+    }
+
+    // Terms and conditions.
+    if (!_agreed) {
+      _showMessage(
+        'Please agree to the Terms of Service and Privacy Policy.',
+      );
+      return;
+    }
+
+    // One local account per device.
+    if (_store.hasAccount) {
+      _showMessage(
+        'An account already exists on this device. Please log in.',
+      );
+      return;
+    }
+
+    setState(() => _creating = true);
+
+    try {
+      final bool created = await _store.createAccount(
+        name: name,
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+
+      if (!created) {
+        _showMessage(
+          'An account already exists. Please log in.',
+        );
+        return;
+      }
+
+      // Account is saved successfully.
+      // Enter the application.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainScaffold(
+            language: widget.language,
+          ),
+        ),
+            (route) => false,
+      );
+    } catch (error) {
+      if (mounted) {
+        _showMessage(
+          'Could not create your account. Please try again.',
+        );
+      }
+
+      debugPrint('Signup error: $error');
+    } finally {
+      if (mounted) {
+        setState(() => _creating = false);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------
+  // INTERFACE
+  // --------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: darkText, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: darkText,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
+
       body: ResponsiveLayout(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24.0,
+          ),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 20),
+
               const Text(
                 'Create your account',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: darkText),
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: darkText,
+                ),
               ),
+
               const SizedBox(height: 8),
+
               const Text(
                 "Let's get you settled in Korea.",
-                style: TextStyle(fontSize: 14, color: lightText),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: lightText,
+                ),
               ),
+
               const SizedBox(height: 30),
 
-              _buildTextField('Your name', 'Sarah Chen'),
+              _buildTextField(
+                'Your name',
+                'Sarah Chen',
+                controller: _nameController,
+                keyboard: TextInputType.name,
+              ),
+
               const SizedBox(height: 16),
-              _buildTextField('Email address', 'you@example.com'),
+
+              _buildTextField(
+                'Email address',
+                'you@example.com',
+                controller: _emailController,
+                keyboard: TextInputType.emailAddress,
+              ),
+
               const SizedBox(height: 16),
-              _buildTextField('Password', 'Create a password', isPassword: true),
+
+              _buildTextField(
+                'Password',
+                'Create a password',
+                controller: _passwordController,
+                isPassword: true,
+                visible: _showPassword,
+                onToggle: () {
+                  setState(() {
+                    _showPassword = !_showPassword;
+                  });
+                },
+              ),
+
               const SizedBox(height: 16),
-              _buildTextField('Confirm password', 'Re-enter your password', isPassword: true),
+
+              _buildTextField(
+                'Confirm password',
+                'Re-enter your password',
+                controller: _confirmController,
+                isPassword: true,
+                visible: _showConfirmPassword,
+                onToggle: () {
+                  setState(() {
+                    _showConfirmPassword =
+                    !_showConfirmPassword;
+                  });
+                },
+              ),
 
               const SizedBox(height: 20),
+
               Row(
                 children: [
                   Checkbox(
                     value: _agreed,
+
                     onChanged: (bool? value) {
                       setState(() {
                         _agreed = value ?? false;
                       });
                     },
+
                     activeColor: primaryBlue,
                   ),
+
                   const Expanded(
                     child: Text(
                       'I agree to the Terms of Service and Privacy Policy',
-                      style: TextStyle(fontSize: 12, color: lightText),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: lightText,
+                      ),
                     ),
                   ),
                 ],
               ),
+
               const SizedBox(height: 20),
 
               SizedBox(
                 width: double.infinity,
                 height: 56,
+
                 child: ElevatedButton(
-                  // 체크 안 했으면 null → 버튼이 눌리지 않음
-                  onPressed: _agreed
-                      ? () {
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => MainScaffold(language: widget.language),
-                            ),
-                            (route) => false,
-                          );
-                        }
-                      : null,
+                  onPressed: _creating
+                      ? null
+                      : _createAccount,
+
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryBlue,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: primaryBlue.withOpacity(0.35),
+                    disabledBackgroundColor:
+                    primaryBlue.withOpacity(0.35),
                     disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  child: const Text('Create account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+
+                  child: _creating
+                      ? const SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : const Text(
+                    'Create account',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
+
               const SizedBox(height: 20),
 
               Center(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Already have an account? ', style: TextStyle(color: lightText)),
+                    const Text(
+                      'Already have an account? ',
+                      style: TextStyle(color: lightText),
+                    ),
+
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
+
                       child: const Text(
                         'Log In',
-                        style: TextStyle(color: primaryBlue, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: primaryBlue,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+
               const SizedBox(height: 40),
             ],
           ),
@@ -125,29 +365,82 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildTextField(String label, String hint, {bool isPassword = false}) {
+  // --------------------------------------------------------------
+  // TEXT FIELD
+  // --------------------------------------------------------------
+
+  Widget _buildTextField(
+      String label,
+      String hint, {
+        required TextEditingController controller,
+        TextInputType? keyboard,
+        bool isPassword = false,
+        bool visible = false,
+        VoidCallback? onToggle,
+      }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: darkText)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: darkText,
+          ),
+        ),
+
         const SizedBox(height: 8),
+
         TextField(
-          obscureText: isPassword,
+          controller: controller,
+          keyboardType: keyboard,
+          obscureText: isPassword && !visible,
+
+          textInputAction: TextInputAction.next,
+
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.black38),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            hintStyle: const TextStyle(
+              color: Colors.black38,
+            ),
+
+            suffixIcon: isPassword
+                ? IconButton(
+              icon: Icon(
+                visible
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+              ),
+              onPressed: onToggle,
+            )
+                : null,
+
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: borderGray),
+              borderSide: const BorderSide(
+                color: borderGray,
+              ),
             ),
+
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: borderGray),
+              borderSide: const BorderSide(
+                color: borderGray,
+              ),
             ),
+
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: primaryBlue, width: 2),
+              borderSide: const BorderSide(
+                color: primaryBlue,
+                width: 2,
+              ),
             ),
           ),
         ),

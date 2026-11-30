@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,49 +7,67 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'password_hasher.dart';
 
 // ================================================================
-// PROFILE STORE - the user's name, email and password (on the phone)
+// PROFILE STORE
 // ================================================================
 //
-// Saved with shared_preferences under "user_profile_v1", like the
-// calendar and the Hodu chat history.
+// One local prototype account per device.
 //
-// [profile] is a ValueNotifier: Home ("Hi, Sarah!") and Hodu's greeting
-// listen to it and update as soon as the profile is saved.
+// Stores:
+// - Name
+// - Email
+// - Password hash (never the plain password)
 //
-// There is no server yet, so this is a local profile. When the team adds
-// real accounts, only this class has to change.
+// Used by:
+// - Signup
+// - Login
+// - Me / Profile
+//
+// All three use the same saved profile.
 // ================================================================
 
 class UserProfile {
   final String name;
   final String email;
-
-  /// Text from PasswordHasher.hash, or null when no password is set yet.
   final String? passwordHash;
 
-  const UserProfile({this.name = '', this.email = '', this.passwordHash});
+  const UserProfile({
+    this.name = '',
+    this.email = '',
+    this.passwordHash,
+  });
 
   static const UserProfile empty = UserProfile();
 
   bool get hasPassword => passwordHash != null;
 
-  /// First word of the name ("Sarah Chen" -> "Sarah"), or '' when no name.
+  bool get hasAccount =>
+      email.trim().isNotEmpty && hasPassword;
+
   String get firstName {
     final List<String> words = name.trim().split(RegExp(r'\s+'));
     return words.first;
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'email': email,
-        if (passwordHash != null) 'passwordHash': passwordHash,
-      };
+    'name': name,
+    'email': email,
+    if (passwordHash != null)
+      'passwordHash': passwordHash,
+  };
 
-  factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        name: json['name'] is String ? json['name'] as String : '',
-        email: json['email'] is String ? json['email'] as String : '',
-        passwordHash: json['passwordHash'] is String ? json['passwordHash'] as String : null,
-      );
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      name: json['name'] is String
+          ? json['name'] as String
+          : '',
+      email: json['email'] is String
+          ? json['email'] as String
+          : '',
+      passwordHash: json['passwordHash'] is String
+          ? json['passwordHash'] as String
+          : null,
+    );
+  }
 }
 
 class ProfileStore {
@@ -58,36 +77,128 @@ class ProfileStore {
 
   static final ProfileStore instance = ProfileStore._();
 
-  final ValueNotifier<UserProfile> profile = ValueNotifier<UserProfile>(UserProfile.empty);
+  final ValueNotifier<UserProfile> profile =
+  ValueNotifier<UserProfile>(UserProfile.empty);
 
-  /// Hashing is slow on purpose; tests may use fewer rounds.
   PasswordHasher hasher = PasswordHasher();
 
-  /// Reads the saved profile (call once when the app starts).
+  // --------------------------------------------------------------
+  // LOAD SAVED ACCOUNT
+  // --------------------------------------------------------------
+
   Future<void> load() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? raw = prefs.getString(storageKey);
-    if (raw == null) {
-      profile.value = UserProfile.empty;
-      return;
-    }
     try {
-      profile.value = UserProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final SharedPreferences prefs =
+      await SharedPreferences.getInstance();
+
+      final String? raw = prefs.getString(storageKey);
+
+      if (raw == null) {
+        profile.value = UserProfile.empty;
+        return;
+      }
+
+      final Object? decoded = jsonDecode(raw);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Invalid saved profile structure.',
+        );
+      }
+
+      profile.value = UserProfile.fromJson(decoded);
     } catch (error) {
-      debugPrint('Profile could not be read: $error');
+      debugPrint('Profile could not be loaded: $error');
       profile.value = UserProfile.empty;
     }
   }
 
-  /// Checks [password] against the saved one. True when no password is
-  /// set yet (nothing to protect).
+  // --------------------------------------------------------------
+  // ACCOUNT STATUS
+  // --------------------------------------------------------------
+
+  bool get hasAccount => profile.value.hasAccount;
+
+  // --------------------------------------------------------------
+  // LOGIN AUTHENTICATION
+  // --------------------------------------------------------------
+
+  /// Strict login verification.
+  ///
+  /// Unlike checkPassword(), this never accepts an empty account
+  /// or an account without a saved password.
+  bool authenticate({
+    required String email,
+    required String password,
+  }) {
+    final UserProfile saved = profile.value;
+
+    if (!saved.hasAccount) {
+      return false;
+    }
+
+    final bool emailMatches =
+        saved.email.trim().toLowerCase() ==
+            email.trim().toLowerCase();
+
+    if (!emailMatches) {
+      return false;
+    }
+
+    return PasswordHasher.verify(
+      password,
+      saved.passwordHash!,
+    );
+  }
+
+  // --------------------------------------------------------------
+  // CREATE ACCOUNT
+  // --------------------------------------------------------------
+
+  /// Creates the local account.
+  ///
+  /// Returns false if an account with a password already exists.
+  Future<bool> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    if (hasAccount) {
+      return false;
+    }
+
+    await save(
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      newPassword: password,
+    );
+
+    return true;
+  }
+
+  // --------------------------------------------------------------
+  // PROFILE PASSWORD CHECK
+  // --------------------------------------------------------------
+
+  /// Used by the existing Edit Profile page.
+  ///
+  /// Kept separate from authenticate() because an initial profile
+  /// may not have a password yet.
   bool checkPassword(String password) {
     final String? stored = profile.value.passwordHash;
-    return stored == null || PasswordHasher.verify(password, stored);
+
+    return stored == null ||
+        PasswordHasher.verify(password, stored);
   }
 
-  /// Saves name and email, and a new password when [newPassword] is
-  /// given (otherwise the old password stays).
+  // --------------------------------------------------------------
+  // SAVE PROFILE
+  // --------------------------------------------------------------
+
+  /// Saves name and email.
+  ///
+  /// If newPassword is provided, generates a new password hash.
+  /// Otherwise, preserves the existing password hash.
   Future<void> save({
     required String name,
     required String email,
@@ -96,12 +207,25 @@ class ProfileStore {
     final UserProfile updated = UserProfile(
       name: name.trim(),
       email: email.trim(),
-      passwordHash: (newPassword == null || newPassword.isEmpty)
+      passwordHash:
+      (newPassword == null || newPassword.isEmpty)
           ? profile.value.passwordHash
           : hasher.hash(newPassword),
     );
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(storageKey, jsonEncode(updated.toJson()));
+
+    final SharedPreferences prefs =
+    await SharedPreferences.getInstance();
+
+    final bool saved = await prefs.setString(
+      storageKey,
+      jsonEncode(updated.toJson()),
+    );
+
+    if (!saved) {
+      throw StateError('Could not save the user profile.');
+    }
+
+    // Update the application only after storage succeeds.
     profile.value = updated;
   }
 }
