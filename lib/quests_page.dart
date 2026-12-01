@@ -5,6 +5,7 @@ import 'quest_icons.dart';
 import 'quest_sheet.dart';
 import 'trip_settings_sheet.dart';
 import 'hodu/quests/quest_focus.dart';
+import 'farewell_page.dart';
 
 class QuestsPage extends StatefulWidget {
   const QuestsPage({super.key});
@@ -115,8 +116,8 @@ class _QuestsPageState extends State<QuestsPage> {
                     ElevatedButton.icon(
                       onPressed: _openTripSettings,
                       icon: const Icon(Icons.settings_outlined, size: 18),
-                      label: const Text('My stay',
-                          style: TextStyle(fontSize: 12)),
+                      label:
+                          const Text('My stay', style: TextStyle(fontSize: 12)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
@@ -140,7 +141,15 @@ class _QuestsPageState extends State<QuestsPage> {
                   _buildDepartureCard(),
                   const SizedBox(height: 16),
                   if (_returnQuests.isEmpty) _buildReturnEmptyState(),
-                  if (_returnQuests.isNotEmpty) _buildReturnQuests(), 
+                  if (_allReturnDone && !_isReturnDay) ...[
+                    _buildReturnCaughtUp(),
+                    const SizedBox(height: 16),
+                  ],
+                  if (_isReturnDay) ...[
+                    _buildReturnDayCard(),
+                    const SizedBox(height: 16),
+                  ],
+                  if (_returnQuests.isNotEmpty) _buildReturnQuests(),
                   if (!_settings.hideReturnRecommendations &&
                       _returnRecommendations.isNotEmpty) ...[
                     const SizedBox(height: 24),
@@ -205,6 +214,17 @@ class _QuestsPageState extends State<QuestsPage> {
     if (departure == null) return null;
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     return departure.difference(today).inDays;
+  }
+
+  /// True when there is at least one return quest and all of them are done.
+  bool get _allReturnDone =>
+      _returnQuests.isNotEmpty && _returnQuests.every((Quest q) => q.done);
+
+  /// True on the return day or later. False when there is no return date.
+  /// (Used now to hide "All caught up", and later for the Farewell card.)
+  bool get _isReturnDay {
+    final int? days = _daysUntilDeparture;
+    return days != null && days <= 0;
   }
 
   /// Small white "n / m done" badge. Hidden when there are no quests.
@@ -355,7 +375,8 @@ class _QuestsPageState extends State<QuestsPage> {
     }
 
     final DateTime today = DateUtils.dateOnly(DateTime.now());
-    final int days = today.difference(arrival).inDays; // Negative before arrival
+    final int days =
+        today.difference(arrival).inDays; // Negative before arrival
     final bool arrived = days >= 0;
 
     return _buildSummaryCard(
@@ -734,6 +755,112 @@ class _QuestsPageState extends State<QuestsPage> {
     );
   }
 
+  /// Shown before the return day when every return quest is done.
+  /// It is not the end of the journey: more things may still come up,
+  /// so it invites the user to add more instead of saying goodbye.
+  Widget _buildReturnCaughtUp() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: softBlue,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: primaryBlue.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          const Text('🎉', style: TextStyle(fontSize: 36)),
+          const SizedBox(height: 8),
+          const Text(
+            'All caught up!',
+            style: TextStyle(
+                fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
+          ),
+          const Text(
+            '지금까지 적은 귀국 퀘스트를 모두 끝냈어요',
+            style: TextStyle(fontSize: 13, color: lightText),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Anything else to prepare before you go?',
+            style: TextStyle(fontSize: 13, color: lightText),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => _openCreateQuest(),
+            icon: const Icon(Icons.add),
+            label: const Text('Add another quest'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryBlue,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown on the return day or later: the journey is ending.
+  /// Shown even if some quests are not done (the date decides, not the list).
+  Widget _buildReturnDayCard() {
+    final int days = _daysUntilDeparture ?? 0;
+    final int left = _returnQuests.where((Quest q) => !q.done).length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: softBlue,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: primaryBlue.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          const Text('✈️', style: TextStyle(fontSize: 36)),
+          const SizedBox(height: 8),
+          Text(
+            days == 0 ? "Today's the day!" : 'Your journey is complete',
+            style: const TextStyle(
+                fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
+          ),
+          Text(
+            days == 0 ? '오늘은 귀국하는 날이에요' : '한국에서의 여정이 끝났어요',
+            style: const TextStyle(fontSize: 13, color: lightText),
+          ),
+          if (left > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              '$left ${left == 1 ? 'quest' : 'quests'} left · 남은 퀘스트 $left개',
+              style: const TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.bold, color: tileOrange),
+            ),
+          ],
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _openFarewell,
+            icon: const Icon(Icons.flight_takeoff),
+            label: const Text('Say goodbye to Korea'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryBlue,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opens the Farewell screen on top of the app.
+  void _openFarewell() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const FarewellPage(),
+      ),
+    );
+  }
+
   /// Icon for a quest, looked up by its icon key.
   /// Falls back to the flag if the key is unknown.
   IconData _iconFor(Quest quest) {
@@ -889,8 +1016,7 @@ class _QuestsPageState extends State<QuestsPage> {
           // Empty group: a short line that opens the sheet with this group.
           if (inGroup.isEmpty)
             TextButton.icon(
-              onPressed: () =>
-                  _openCreateReturnQuest(phase: phase), 
+              onPressed: () => _openCreateReturnQuest(phase: phase),
               icon: const Icon(Icons.add, size: 16),
               label: const Text('No quests yet · Add'),
             ),
