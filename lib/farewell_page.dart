@@ -4,17 +4,20 @@ import 'login_page.dart';
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 import 'word_data.dart';
+import 'me_models.dart';
 
 class FarewellPage extends StatelessWidget {
   final int? daysInKorea; // Arrival day to return day. Null if a date is missing.
   final int questsDone; // Arrival + return quests that are done
   final int questsTotal; // All arrival + return quests
+  final SavedJourney? journey; // To save on the Me tab. Null when a date is missing.
 
   const FarewellPage({
     super.key,
     this.daysInKorea,
     this.questsDone = 0,
     this.questsTotal = 0,
+    this.journey,
   });
 
   @override
@@ -84,15 +87,29 @@ class FarewellPage extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   height: 56,
-                  child: ElevatedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.bookmark, size: 20),
-                    label: const Text('Save my journey 여정 저장하기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: primaryBlue,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                  // Redraws when the saved list changes, so it turns into "Saved".
+                  child: ValueListenableBuilder<List<SavedJourney>>(
+                    valueListenable: savedJourneys,
+                    builder: (BuildContext context, List<SavedJourney> _, Widget? __) {
+                      final SavedJourney? j = journey;
+                      final bool saved = j != null && isJourneySaved(j);
+                      return ElevatedButton.icon(
+                        // Off when there is nothing to save or it is already saved.
+                        onPressed: (j == null || saved) ? null : () => saveJourney(j),
+                        icon: Icon(saved ? Icons.check : Icons.bookmark, size: 20),
+                        label: Text(
+                          saved ? 'Saved · 저장됨' : 'Save my journey 여정 저장하기',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: primaryBlue,
+                          disabledBackgroundColor: Colors.white70,
+                          disabledForegroundColor: primaryBlue,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 16),

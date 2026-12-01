@@ -6,6 +6,10 @@ import 'quest_sheet.dart';
 import 'trip_settings_sheet.dart';
 import 'hodu/quests/quest_focus.dart';
 import 'farewell_page.dart';
+import 'me_models.dart';
+import 'profile/profile_store.dart';
+import 'quiz_session.dart';
+import 'word_data.dart';
 
 class QuestsPage extends StatefulWidget {
   const QuestsPage({super.key});
@@ -865,12 +869,37 @@ class _QuestsPageState extends State<QuestsPage> {
 
     final List<Quest> all = [..._quests, ..._returnQuests];
 
+    // The journey to save on the Me tab. Needs both dates.
+    final String name = ProfileStore.instance.profile.value.name;
+    final int wordsLearned = QuizSession.instance.history
+        .where((ReviewEntry e) => e.solved)
+        .map((ReviewEntry e) => e.word.hangul)
+        .toSet()
+        .length;
+    final SavedJourney? journey = (arrival != null && departure != null)
+        ? SavedJourney(
+            titleEn: name.isEmpty
+                ? 'My journey in Korea'
+                : "$name's journey in Korea",
+            titleKo: name.isEmpty ? '나의 한국 여정' : '$name의 한국 여정',
+            arrivalDate: arrival,
+            returnDate: departure,
+            arrivalDone: _quests.where((Quest q) => q.done).length,
+            arrivalTotal: _quests.length,
+            returnDone: _returnQuests.where((Quest q) => q.done).length,
+            returnTotal: _returnQuests.length,
+            wordsLearned: wordsLearned,
+            completed: true,
+          )
+        : null;
+
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => FarewellPage(
           daysInKorea: daysInKorea,
           questsDone: all.where((Quest q) => q.done).length,
           questsTotal: all.length,
+          journey: journey,
         ),
       ),
     );

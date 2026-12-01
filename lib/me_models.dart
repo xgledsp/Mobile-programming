@@ -286,3 +286,29 @@ final List<SavedJourney> sampleJourneys = [
     completed: true,
   ),
 ];
+
+
+/// Journeys the user saved from the Farewell screen.
+/// The Me tab and the Farewell button listen to it.
+/// (Kept while the app runs for now. Saving to the device comes
+/// with the shared storage.)
+final ValueNotifier<List<SavedJourney>> savedJourneys =
+    ValueNotifier<List<SavedJourney>>([]);
+
+/// What the Me tab shows: the saved journeys, or the sample when none.
+List<SavedJourney> get shownJourneys =>
+    savedJourneys.value.isEmpty ? sampleJourneys : savedJourneys.value;
+
+/// True when a journey with the same dates is already saved.
+bool isJourneySaved(SavedJourney journey) {
+  return savedJourneys.value.any((SavedJourney j) =>
+      j.arrivalDate == journey.arrivalDate &&
+      j.returnDate == journey.returnDate);
+}
+
+/// Adds a journey once. Saving the same journey again does nothing.
+void saveJourney(SavedJourney journey) {
+  if (isJourneySaved(journey)) return;
+  // A new list (not .add) so the listeners hear about the change.
+  savedJourneys.value = [...savedJourneys.value, journey];
+}

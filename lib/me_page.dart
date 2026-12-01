@@ -51,20 +51,29 @@ class MePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(child: _SectionTitle(s.savedJourneys)),
-                    Text(
-                      s.journeyCount(sampleJourneys.length),
-                      style: const TextStyle(fontSize: 12, color: lightText),
-                    ),
-                  ],
+                // Redraws when a journey is saved on the Farewell screen.
+                ListenableBuilder(
+                  listenable: savedJourneys,
+                  builder: (BuildContext context, Widget? _) => Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: _SectionTitle(s.savedJourneys)),
+                          Text(
+                            s.journeyCount(shownJourneys.length),
+                            style:
+                                const TextStyle(fontSize: 12, color: lightText),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      for (final SavedJourney j in shownJourneys) ...[
+                        _JourneyCard(s: s, journey: j),
+                        const SizedBox(height: 10),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                for (final SavedJourney j in sampleJourneys) ...[
-                  _JourneyCard(s: s, journey: j),
-                  const SizedBox(height: 10),
-                ],
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -1172,10 +1181,10 @@ class SavedJourneysPage extends StatelessWidget {
       body: ResponsiveLayout(
         child: ListView.separated(
           padding: const EdgeInsets.all(20),
-          itemCount: sampleJourneys.length,
+          itemCount: shownJourneys.length,
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, int i) =>
-              _JourneyCard(s: s, journey: sampleJourneys[i]),
+              _JourneyCard(s: s, journey: shownJourneys[i]),
         ),
       ),
     );
