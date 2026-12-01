@@ -125,13 +125,12 @@ int daysBetween(DateTime a, DateTime b) =>
         .difference(DateTime.utc(a.year, a.month, a.day))
         .inDays;
 
-/// A finished stay in Korea, saved from the Farewell screen.
-/// The numbers are a snapshot of that moment.
+/// A stay in Korea: the current one (live) or one saved from Farewell.
 class SavedJourney {
   final String titleEn;
   final String titleKo;
   final DateTime arrivalDate; // From My stay on the Quests tab
-  final DateTime returnDate;
+  final DateTime? returnDate; // Null while it is not set in My stay
   final int arrivalDone; // Arrival quests done / created
   final int arrivalTotal;
   final int returnDone; // Return quests done / created
@@ -152,8 +151,16 @@ class SavedJourney {
     this.completed = false,
   });
 
-  /// Both days count (Sep 1 to Sep 3 is 3 days), same as the Farewell screen.
-  int get daysInKorea => returnDate.difference(arrivalDate).inDays + 1;
+  /// Days in Korea so far, up to the return date (both days count, so
+  /// Sep 1 to Sep 3 is 3 days, same as the Farewell screen). 0 before arrival.
+  int get daysInKorea {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime? back = returnDate;
+    final DateTime end = (back != null && back.isBefore(today)) ? back : today;
+    final int days = end.difference(arrivalDate).inDays + 1;
+    return days < 0 ? 0 : days;
+  }
 }
 
 bool isSameDay(DateTime a, DateTime b) =>

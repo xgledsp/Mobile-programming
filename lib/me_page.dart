@@ -52,30 +52,18 @@ class MePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Redraws when a journey is saved on the Farewell screen.
-                ListenableBuilder(
-                  listenable: savedJourneys,
-                  builder: (BuildContext context, Widget? _) => Column(
+                // Current journey (live) + journeys saved from Farewell.
+                JourneysSection(
+                  s: s,
+                  cardBuilder: (SavedJourney j) =>
+                      _JourneyCard(s: s, journey: j),
+                  headerBuilder: (int count) => Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: _SectionTitle(s.savedJourneys)),
-                          Text(
-                            s.journeyCount(shownJourneys.length),
-                            style:
-                                const TextStyle(fontSize: 12, color: lightText),
-                          ),
-                        ],
+                      Expanded(child: _SectionTitle(s.savedJourneys)),
+                      Text(
+                        s.journeyCount(count),
+                        style: const TextStyle(fontSize: 12, color: lightText),
                       ),
-                      const SizedBox(height: 10),
-                      if (shownJourneys.isEmpty) ...[
-                        JourneyEmptyCard(s: s),
-                        const SizedBox(height: 10),
-                      ],
-                      for (final SavedJourney j in shownJourneys) ...[
-                        _JourneyCard(s: s, journey: j),
-                        const SizedBox(height: 10),
-                      ],
                     ],
                   ),
                 ),
@@ -1088,12 +1076,28 @@ class _JourneyCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     // Arrival date - return date, e.g. "2026. 8. 30 – 2026. 12. 19"
                     Text(
-                      '${_date(journey.arrivalDate)} – ${_date(journey.returnDate)}',
+                      '${_date(journey.arrivalDate)} – ${journey.returnDate == null ? s.pick('return date not set', '귀국일 미정') : _date(journey.returnDate!)}',
                       style: const TextStyle(fontSize: 11.5, color: lightText),
                     ),
                   ],
                 ),
               ),
+              if (!journey.completed)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: softBlue,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    s.pick('In progress', '진행 중'),
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: primaryBlue),
+                  ),
+                ),
               if (journey.completed)
                 Container(
                   width: 28,
@@ -1188,17 +1192,14 @@ class SavedJourneysPage extends StatelessWidget {
         ),
       ),
       body: ResponsiveLayout(
-        child: shownJourneys.isEmpty
-            ? ListView(
-                padding: const EdgeInsets.all(20),
-                children: [JourneyEmptyCard(s: s)],
-              )
-            : ListView.separated(
+        child: ListView(
           padding: const EdgeInsets.all(20),
-          itemCount: shownJourneys.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (_, int i) =>
-              _JourneyCard(s: s, journey: shownJourneys[i]),
+          children: [
+            JourneysSection(
+              s: s,
+              cardBuilder: (SavedJourney j) => _JourneyCard(s: s, journey: j),
+            ),
+          ],
         ),
       ),
     );
