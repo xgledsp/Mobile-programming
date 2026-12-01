@@ -78,12 +78,14 @@ class _JourneysSectionState extends State<JourneysSection> {
     _load();
     QuestStore.instance.addListener(_load);
     savedJourneys.addListener(_redraw);
+    QuizSession.instance.addListener(_redraw); // Words learned
   }
 
   @override
   void dispose() {
     QuestStore.instance.removeListener(_load);
     savedJourneys.removeListener(_redraw);
+    QuizSession.instance.removeListener(_redraw);
     super.dispose();
   }
 

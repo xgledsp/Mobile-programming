@@ -57,15 +57,8 @@ class MePage extends StatelessWidget {
                   s: s,
                   cardBuilder: (SavedJourney j) =>
                       _JourneyCard(s: s, journey: j),
-                  headerBuilder: (int count) => Row(
-                    children: [
-                      Expanded(child: _SectionTitle(s.savedJourneys)),
-                      Text(
-                        s.journeyCount(count),
-                        style: const TextStyle(fontSize: 12, color: lightText),
-                      ),
-                    ],
-                  ),
+                  headerBuilder: (int count) =>
+                      _SectionTitle(s.savedJourneys),
                 ),
               ],
             ),

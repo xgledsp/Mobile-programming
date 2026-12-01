@@ -187,7 +187,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
   }
 
   void _recordResult(bool solved) {
-    _history.add(ReviewEntry(word: _word, solved: solved));
+    QuizSession.instance.addResult(ReviewEntry(word: _word, solved: solved));
   }
 
   /// Opens the hint sheet and keeps the hint count in sync.
