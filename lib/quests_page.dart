@@ -475,6 +475,8 @@ class _QuestsPageState extends State<QuestsPage> {
   Future<void> _addReturnQuest(Quest quest) async {
     setState(() {
       _returnQuests.add(quest);
+      // Open its group so the new quest is visible right away.
+      _collapsedPhases.remove(quest.phase);
     });
     await QuestStore.instance.saveReturnQuests(_returnQuests);
   }
@@ -1033,6 +1035,15 @@ class _QuestsPageState extends State<QuestsPage> {
               icon: const Icon(Icons.add, size: 16),
               label: const Text('No quests yet · Add'),
             ),
+          // Every quest here is done and "hide completed" is on.
+          if (inGroup.isNotEmpty && visible.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(
+                'All done here ✓ · 모두 완료',
+                style: TextStyle(fontSize: 12, color: lightText),
+              ),
+            ),
           for (final Quest quest in visible) ...[
             _buildMyQuestTile(quest),
             const SizedBox(height: 8),
@@ -1086,7 +1097,8 @@ class _QuestsPageState extends State<QuestsPage> {
     return AnimatedContainer(
       key: _questKeys.putIfAbsent(quest.id, () => GlobalKey()),
       duration: const Duration(milliseconds: 300),
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      padding: const EdgeInsets.fromLTRB(
+          12, 12, 4, 12), // Small right side: the ⋮ button has its own space
       decoration: BoxDecoration(
         color: highlighted ? softBlue : Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1111,7 +1123,7 @@ class _QuestsPageState extends State<QuestsPage> {
               size: 22,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1139,6 +1151,10 @@ class _QuestsPageState extends State<QuestsPage> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: lightText,
                     shape: const StadiumBorder(),
+                    // Smaller so the row fits on narrow phones (360 wide).
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(fontSize: 12),
                   ),
                 )
               : ElevatedButton(
@@ -1147,12 +1163,17 @@ class _QuestsPageState extends State<QuestsPage> {
                     backgroundColor: primaryBlue,
                     foregroundColor: Colors.white,
                     shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(fontSize: 12),
                   ),
                   child: const Text('Done · 완료'),
                 ),
           PopupMenuButton<String>(
             tooltip: 'More options',
             icon: const Icon(Icons.more_vert, color: lightText),
+            padding: EdgeInsets.zero, // Less space around the ⋮ icon
+            constraints: const BoxConstraints(minWidth: 32),
             onSelected: (String value) {
               if (value == 'edit') _editQuest(quest);
               if (value == 'delete') _deleteQuest(quest);
