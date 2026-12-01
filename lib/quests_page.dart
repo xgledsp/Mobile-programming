@@ -852,11 +852,24 @@ class _QuestsPageState extends State<QuestsPage> {
     );
   }
 
-  /// Opens the Farewell screen on top of the app.
+  /// Opens the Farewell screen with the numbers of this journey.
   void _openFarewell() {
+    final DateTime? arrival = _settings.arrivalDate;
+    final DateTime? departure = _settings.departureDate;
+    // Both days count, so add 1 (Sep 1 to Sep 3 is 3 days).
+    final int? daysInKorea = (arrival != null && departure != null)
+        ? departure.difference(arrival).inDays + 1
+        : null;
+
+    final List<Quest> all = [..._quests, ..._returnQuests];
+
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) => const FarewellPage(),
+        builder: (BuildContext context) => FarewellPage(
+          daysInKorea: daysInKorea,
+          questsDone: all.where((Quest q) => q.done).length,
+          questsTotal: all.length,
+        ),
       ),
     );
   }

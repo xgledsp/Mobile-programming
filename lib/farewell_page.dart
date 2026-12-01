@@ -1,12 +1,33 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'login_page.dart';
+import 'profile/profile_store.dart';
+import 'quiz_session.dart';
+import 'word_data.dart';
 
 class FarewellPage extends StatelessWidget {
-  const FarewellPage({super.key});
+  final int? daysInKorea; // Arrival day to return day. Null if a date is missing.
+  final int questsDone; // Arrival + return quests that are done
+  final int questsTotal; // All arrival + return quests
+
+  const FarewellPage({
+    super.key,
+    this.daysInKorea,
+    this.questsDone = 0,
+    this.questsTotal = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // The user's name from the profile (empty if not set).
+    final String name = ProfileStore.instance.profile.value.name;
+    // Different words the user guessed right in the Word Quiz.
+    final int wordsLearned = QuizSession.instance.history
+        .where((ReviewEntry e) => e.solved)
+        .map((ReviewEntry e) => e.word.hangul)
+        .toSet()
+        .length;
+
     return Scaffold(
       backgroundColor: primaryBlue,
       body: SafeArea(
@@ -28,9 +49,9 @@ class FarewellPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 30),
 
-                const Text(
-                  'See you again, Sarah!',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                Text(
+                  name.isEmpty ? 'See you again!' : 'See you again, $name!',
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -49,11 +70,11 @@ class FarewellPage extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _buildStat('112', 'Days with\nHodu'),
+                      _buildStat(daysInKorea == null ? '-' : '$daysInKorea', 'Days in\nKorea'),
                       Container(height: 40, width: 1, color: borderGray),
-                      _buildStat('12/12', 'Quests\ncompleted'),
+                      _buildStat('$questsDone/$questsTotal', 'Quests\ncompleted'),
                       Container(height: 40, width: 1, color: borderGray),
-                      _buildStat('4', 'Levels\nunlocked'),
+                      _buildStat('$wordsLearned', 'Words\nlearned'),
                     ],
                   ),
                 ),
