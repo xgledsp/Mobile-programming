@@ -1072,8 +1072,9 @@ class _JourneyCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
+                    // Arrival date - return date, e.g. "2026. 8. 30 – 2026. 12. 19"
                     Text(
-                      s.pick(journey.subtitleEn, journey.subtitleKo),
+                      '${_date(journey.arrivalDate)} – ${_date(journey.returnDate)}',
                       style: const TextStyle(fontSize: 11.5, color: lightText),
                     ),
                   ],
@@ -1095,15 +1096,20 @@ class _JourneyCard extends StatelessWidget {
           Row(
             children: [
               _stat('${journey.daysInKorea}', s.statDaysEn, s.statDaysKo),
-              _stat('${journey.questsDone}/${journey.questsTotal}',
-                  s.statQuestsEn, s.statQuestsKo),
-              _stat('${journey.itemsReturned}', s.statItemsEn, s.statItemsKo),
+              _stat('${journey.arrivalDone}/${journey.arrivalTotal}',
+                  s.statArrivalEn, s.statArrivalKo),
+              _stat('${journey.returnDone}/${journey.returnTotal}',
+                  s.statReturnEn, s.statReturnKo),
+              _stat('${journey.wordsLearned}', s.statWordsEn, s.statWordsKo),
             ],
           ),
         ],
       ),
     );
   }
+
+  /// Date like "2026. 8. 30" (same style as My stay on the Quests tab).
+  String _date(DateTime d) => '${d.year}. ${d.month}. ${d.day}';
 
   /// English mode: value / English label / Korean label.
   /// Korean mode:  value / Korean label.
@@ -1122,11 +1128,13 @@ class _JourneyCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             s.isEnglish ? labelEn : labelKo,
+            textAlign: TextAlign.center, // Four labels: some take two lines
             style: const TextStyle(fontSize: 10.5, color: darkText),
           ),
           if (s.isEnglish)
             Text(
               labelKo,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 9.5, color: lightText),
             ),
         ],

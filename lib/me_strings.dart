@@ -102,10 +102,12 @@ class MeStrings {
   // Stat labels: English mode shows an English line + a Korean line under it.
   String get statDaysEn => 'days in Korea';
   String get statDaysKo => '한국에서';
-  String get statQuestsEn => 'quests';
-  String get statQuestsKo => '퀘스트';
-  String get statItemsEn => 'items returned';
-  String get statItemsKo => '반납 완료';
+  String get statArrivalEn => 'arrival quests';
+  String get statArrivalKo => '입국 퀘스트';
+  String get statReturnEn => 'return quests';
+  String get statReturnKo => '귀국 퀘스트';
+  String get statWordsEn => 'words learned';
+  String get statWordsKo => '배운 단어';
 
   String get viewSavedJourneys => _bi('View saved journeys', '저장한 여정 보기');
 

@@ -125,28 +125,35 @@ int daysBetween(DateTime a, DateTime b) =>
         .difference(DateTime.utc(a.year, a.month, a.day))
         .inDays;
 
+/// A finished stay in Korea, saved from the Farewell screen.
+/// The numbers are a snapshot of that moment.
 class SavedJourney {
   final String titleEn;
   final String titleKo;
-  final String subtitleEn;
-  final String subtitleKo;
-  final int daysInKorea;
-  final int questsDone;
-  final int questsTotal;
-  final int itemsReturned;
+  final DateTime arrivalDate; // From My stay on the Quests tab
+  final DateTime returnDate;
+  final int arrivalDone; // Arrival quests done / created
+  final int arrivalTotal;
+  final int returnDone; // Return quests done / created
+  final int returnTotal;
+  final int wordsLearned; // Different words solved in the Word Quiz
   final bool completed;
 
   const SavedJourney({
     required this.titleEn,
     required this.titleKo,
-    required this.subtitleEn,
-    required this.subtitleKo,
-    required this.daysInKorea,
-    required this.questsDone,
-    required this.questsTotal,
-    required this.itemsReturned,
+    required this.arrivalDate,
+    required this.returnDate,
+    required this.arrivalDone,
+    required this.arrivalTotal,
+    required this.returnDone,
+    required this.returnTotal,
+    required this.wordsLearned,
     this.completed = false,
   });
+
+  /// Both days count (Sep 1 to Sep 3 is 3 days), same as the Farewell screen.
+  int get daysInKorea => returnDate.difference(arrivalDate).inDays + 1;
 }
 
 bool isSameDay(DateTime a, DateTime b) =>
@@ -264,16 +271,18 @@ class EventStore extends ChangeNotifier {
 // 저장된 일정은 main()의 eventStore.load()가 채워요.
 final EventStore eventStore = EventStore();
 
-const List<SavedJourney> sampleJourneys = [
+// Not const any more: DateTime values cannot be const.
+final List<SavedJourney> sampleJourneys = [
   SavedJourney(
     titleEn: "Sarah's journey in Korea",
     titleKo: '사라의 한국 여정',
-    subtitleEn: 'A semester to remember',
-    subtitleKo: '소중한 한 학기',
-    daysInKorea: 112,
-    questsDone: 12,
-    questsTotal: 12,
-    itemsReturned: 4,
+    arrivalDate: DateTime(2026, 8, 30),
+    returnDate: DateTime(2026, 12, 19),
+    arrivalDone: 8,
+    arrivalTotal: 8,
+    returnDone: 4,
+    returnTotal: 4,
+    wordsLearned: 24,
     completed: true,
   ),
 ];
