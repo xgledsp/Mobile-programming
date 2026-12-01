@@ -103,7 +103,7 @@ class _JourneysSectionState extends State<JourneysSection> {
 
   Future<void> _openMyStay() async {
     final TripSettings? updated =
-        await showTripSettingsSheet(context, _settings);
+        await showTripSettingsSheet(context, _settings, showQuestOptions: false);
     if (updated == null) return;
     await QuestStore.instance.saveSettings(updated);
   }

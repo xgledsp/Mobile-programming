@@ -4,10 +4,13 @@ import 'quest_data.dart';
 
 /// Opens the My stay sheet with the [current] values.
 /// Returns the new settings, or null if the sheet is closed without saving.
+/// [showQuestOptions] is false on the Me tab: only the dates are shown there,
+/// because "Hide completed quests" is about the Quests list.
 Future<TripSettings?> showTripSettingsSheet(
   BuildContext context,
-  TripSettings current,
-) {
+  TripSettings current, {
+  bool showQuestOptions = true,
+}) {
   return showModalBottomSheet<TripSettings>(
     context: context,
     isScrollControlled: true,
@@ -16,14 +19,21 @@ Future<TripSettings?> showTripSettingsSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (BuildContext context) => _TripSettingsSheet(current: current),
+    builder: (BuildContext context) => _TripSettingsSheet(
+      current: current,
+      showQuestOptions: showQuestOptions,
+    ),
   );
 }
 
 class _TripSettingsSheet extends StatefulWidget {
   final TripSettings current;
+  final bool showQuestOptions;
 
-  const _TripSettingsSheet({required this.current});
+  const _TripSettingsSheet({
+    required this.current,
+    required this.showQuestOptions,
+  });
 
   @override
   State<_TripSettingsSheet> createState() => _TripSettingsSheetState();
@@ -161,14 +171,17 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
                 style: const TextStyle(fontSize: 12, color: Colors.red),
               ),
             ),
-          const Divider(height: 24),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Hide completed quests'),
-            subtitle: const Text('완료한 퀘스트 숨기기'),
-            value: _hideCompleted,
-            onChanged: (bool value) => setState(() => _hideCompleted = value),
-          ),
+          if (widget.showQuestOptions) ...[
+            const Divider(height: 24),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hide completed quests'),
+              subtitle: const Text('완료한 퀘스트 숨기기'),
+              value: _hideCompleted,
+              onChanged: (bool value) =>
+                  setState(() => _hideCompleted = value),
+            ),
+          ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
