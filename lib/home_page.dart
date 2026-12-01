@@ -6,6 +6,7 @@ import 'quiz_session.dart';
 import 'review_page.dart';
 import 'word_data.dart';
 import 'word_quiz_page.dart';
+import 'remaining_quests_card.dart';
 
 class HomePage extends StatelessWidget {
   final AppLanguage language;
@@ -144,64 +145,8 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 30),
 
-                // Next Quest
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'NEXT QUEST | 다음 퀘스트',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: lightText),
-                    ),
-                    Text('See all', style: TextStyle(fontSize: 12, color: primaryBlue)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: borderGray),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.home_work_outlined, color: primaryBlue),
-                          ),
-                          const SizedBox(width: 16),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Move into your dormitory', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                SizedBox(height: 4),
-                                Text('기숙사 입주 | Deadline 4월 5일', style: TextStyle(color: lightText, fontSize: 12)),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, color: lightText),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: const LinearProgressIndicator(
-                          value: 0.4,
-                          minHeight: 6,
-                          backgroundColor: Color(0xFFE0E0E0),
-                          valueColor: AlwaysStoppedAnimation<Color>(primaryBlue),
-                        ),
-                      )
-                    ],
-                  ),
-                ),
+                // Remaining quests (from the Quests tab)
+                const RemainingQuestsCard(),
                 const SizedBox(height: 30),
 
                 // Word Quiz
