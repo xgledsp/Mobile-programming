@@ -1,4 +1,5 @@
 // Data and storage for the Quests tab.
+import 'package:flutter/foundation.dart';
 
 /// One quest in the user's list.
 class Quest {
@@ -118,7 +119,10 @@ List<Quest> recommendedReturnQuests() {
 /// When login is ready, only this class changes (save per account).
 /// Every method returns a Future, so the screen already waits for it
 /// and does not need to change later.
-class QuestStore {
+///
+/// Each save calls notifyListeners() so Home and the Me tab redraw.
+/// This is only a signal between screens, nothing is shown to the user.
+class QuestStore extends ChangeNotifier {
   QuestStore._();
 
   static final QuestStore instance = QuestStore._();
@@ -133,6 +137,7 @@ class QuestStore {
 
   Future<void> saveQuests(List<Quest> quests) async {
     _quests = List<Quest>.of(quests);
+    notifyListeners();
   }
 
   Future<List<Quest>> loadReturnQuests() async {
@@ -141,6 +146,7 @@ class QuestStore {
 
   Future<void> saveReturnQuests(List<Quest> quests) async {
     _returnQuests = List<Quest>.of(quests);
+    notifyListeners();
   }
 
   Future<TripSettings> loadSettings() async {
@@ -149,5 +155,6 @@ class QuestStore {
 
   Future<void> saveSettings(TripSettings settings) async {
     _settings = settings;
+    notifyListeners();
   }
 }

@@ -4,6 +4,7 @@ import 'app_theme.dart';
 import 'event_form_sheet.dart';
 import 'me_models.dart';
 import 'me_strings.dart';
+import 'journey_empty_card.dart';
 import 'profile_page.dart';
 
 // ================================================================
@@ -67,6 +68,10 @@ class MePage extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
+                      if (shownJourneys.isEmpty) ...[
+                        JourneyEmptyCard(s: s),
+                        const SizedBox(height: 10),
+                      ],
                       for (final SavedJourney j in shownJourneys) ...[
                         _JourneyCard(s: s, journey: j),
                         const SizedBox(height: 10),
@@ -1105,9 +1110,10 @@ class _JourneyCard extends StatelessWidget {
           Row(
             children: [
               _stat('${journey.daysInKorea}', s.statDaysEn, s.statDaysKo),
-              _stat('${journey.arrivalDone}/${journey.arrivalTotal}',
+              // "–" instead of "0/0" when no quests were made.
+              _stat(_count(journey.arrivalDone, journey.arrivalTotal),
                   s.statArrivalEn, s.statArrivalKo),
-              _stat('${journey.returnDone}/${journey.returnTotal}',
+              _stat(_count(journey.returnDone, journey.returnTotal),
                   s.statReturnEn, s.statReturnKo),
               _stat('${journey.wordsLearned}', s.statWordsEn, s.statWordsKo),
             ],
@@ -1116,6 +1122,9 @@ class _JourneyCard extends StatelessWidget {
       ),
     );
   }
+
+  /// "2/4", or "–" when there were no quests at all.
+  String _count(int done, int total) => total == 0 ? '–' : '$done/$total';
 
   /// Date like "2026. 8. 30" (same style as My stay on the Quests tab).
   String _date(DateTime d) => '${d.year}. ${d.month}. ${d.day}';
@@ -1179,7 +1188,12 @@ class SavedJourneysPage extends StatelessWidget {
         ),
       ),
       body: ResponsiveLayout(
-        child: ListView.separated(
+        child: shownJourneys.isEmpty
+            ? ListView(
+                padding: const EdgeInsets.all(20),
+                children: [JourneyEmptyCard(s: s)],
+              )
+            : ListView.separated(
           padding: const EdgeInsets.all(20),
           itemCount: shownJourneys.length,
           separatorBuilder: (_, __) => const SizedBox(height: 10),

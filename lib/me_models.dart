@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart'; // [저장 기능 �
 //  - 앱을 껐다 켜도 사용자가 추가/수정/삭제한 일정이 그대로 남아요.
 //  - 예전에 들어 있던 샘플 일정(buildSampleEvents)은 삭제했어요.
 //    그래서 처음 실행하면 캘린더가 비어 있어요.
-// Saved journeys는 아직 샘플 데이터예요 (맨 아래 sampleJourneys).
+// Saved journeys come from the Farewell screen (savedJourneys, at the bottom).
 // ================================================================
 
 class ScheduleEvent {
@@ -271,21 +271,6 @@ class EventStore extends ChangeNotifier {
 // 저장된 일정은 main()의 eventStore.load()가 채워요.
 final EventStore eventStore = EventStore();
 
-// Not const any more: DateTime values cannot be const.
-final List<SavedJourney> sampleJourneys = [
-  SavedJourney(
-    titleEn: "Sarah's journey in Korea",
-    titleKo: '사라의 한국 여정',
-    arrivalDate: DateTime(2026, 8, 30),
-    returnDate: DateTime(2026, 12, 19),
-    arrivalDone: 8,
-    arrivalTotal: 8,
-    returnDone: 4,
-    returnTotal: 4,
-    wordsLearned: 24,
-    completed: true,
-  ),
-];
 
 
 /// Journeys the user saved from the Farewell screen.
@@ -295,9 +280,9 @@ final List<SavedJourney> sampleJourneys = [
 final ValueNotifier<List<SavedJourney>> savedJourneys =
     ValueNotifier<List<SavedJourney>>([]);
 
-/// What the Me tab shows: the saved journeys, or the sample when none.
-List<SavedJourney> get shownJourneys =>
-    savedJourneys.value.isEmpty ? sampleJourneys : savedJourneys.value;
+/// What the Me tab shows: only the journeys the user really saved.
+/// (The "Sarah" sample was removed: it looked like the user's own data.)
+List<SavedJourney> get shownJourneys => savedJourneys.value;
 
 /// True when a journey with the same dates is already saved.
 bool isJourneySaved(SavedJourney journey) {

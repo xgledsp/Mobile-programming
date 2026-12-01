@@ -39,11 +39,13 @@ class _QuestsPageState extends State<QuestsPage> {
     super.initState();
     _loadData();
     QuestFocus.instance.addListener(_showFocusedQuest);
+    QuestStore.instance.addListener(_loadData);
   }
 
   @override
   void dispose() {
     QuestFocus.instance.removeListener(_showFocusedQuest);
+    QuestStore.instance.removeListener(_loadData);
     super.dispose();
   }
 

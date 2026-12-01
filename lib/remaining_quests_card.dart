@@ -6,9 +6,7 @@ import 'quest_icons.dart';
 
 /// Home card: unfinished quests of one list (Arrival or Return).
 /// Tapping a quest opens it on the Quests tab.
-///
-/// Note: the data is read once when the card is built. Live updates
-/// will come when the shared quest store can notify listeners.
+/// Redraws whenever QuestStore changes.
 class RemainingQuestsCard extends StatefulWidget {
   const RemainingQuestsCard({super.key});
 
@@ -25,6 +23,13 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
   void initState() {
     super.initState();
     _load();
+    QuestStore.instance.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    QuestStore.instance.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
