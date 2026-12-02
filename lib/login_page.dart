@@ -5,6 +5,7 @@ import 'app_theme.dart';
 import 'signup_page.dart';
 import 'main_scaffold.dart';
 import 'profile/profile_store.dart';
+import 'quiz_session.dart';
 
 class LoginPage extends StatefulWidget {
   final AppLanguage language;
@@ -81,6 +82,8 @@ class _LoginPageState extends State<LoginPage> {
         _showMessage('Incorrect email or password.');
         return;
       }
+            await QuizSession.instance.loadFor(email);
+      if (!mounted) return;
 
       Navigator.pushAndRemoveUntil(
         context,
