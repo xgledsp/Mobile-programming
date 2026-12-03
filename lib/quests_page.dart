@@ -6,8 +6,6 @@ import 'quest_sheet.dart';
 import 'trip_settings_sheet.dart';
 import 'hodu/quests/quest_focus.dart';
 import 'farewell_page.dart';
-import 'journey_empty_card.dart';
-import 'me_models.dart';
 
 class QuestsPage extends StatefulWidget {
   const QuestsPage({super.key});
@@ -869,22 +867,12 @@ class _QuestsPageState extends State<QuestsPage> {
 
     final List<Quest> all = [..._quests, ..._returnQuests];
 
-    // Same journey as the Me tab shows. Saving needs both dates.
-    final SavedJourney? journey = departure == null
-        ? null
-        : buildCurrentJourney(
-            arrivalQuests: _quests,
-            returnQuests: _returnQuests,
-            settings: _settings,
-          );
-
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => FarewellPage(
           daysInKorea: daysInKorea,
           questsDone: all.where((Quest q) => q.done).length,
           questsTotal: all.length,
-          journey: journey,
         ),
       ),
     );

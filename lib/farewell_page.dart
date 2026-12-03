@@ -1,23 +1,19 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
-import 'login_page.dart';
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 import 'word_data.dart';
-import 'me_models.dart';
 
 class FarewellPage extends StatelessWidget {
   final int? daysInKorea; // Arrival day to return day. Null if a date is missing.
   final int questsDone; // Arrival + return quests that are done
   final int questsTotal; // All arrival + return quests
-  final SavedJourney? journey; // To save on the Me tab. Null when a date is missing.
 
   const FarewellPage({
     super.key,
     this.daysInKorea,
     this.questsDone = 0,
     this.questsTotal = 0,
-    this.journey,
   });
 
   @override
@@ -48,7 +44,7 @@ class FarewellPage extends StatelessWidget {
                     color: Colors.white.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.smart_toy, size: 80, color: Colors.white),
+                  child: const Icon(Icons.flight_takeoff, size: 72, color: Colors.white),
                 ),
                 const SizedBox(height: 30),
 
@@ -63,6 +59,15 @@ class FarewellPage extends StatelessWidget {
                   style: TextStyle(fontSize: 16, color: Colors.white70),
                 ),
                 const SizedBox(height: 40),
+
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "Here's our journey together · 우리의 여정은 이랬어요",
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 12),
 
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 20),
@@ -87,48 +92,19 @@ class FarewellPage extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   height: 56,
-                  // Redraws when the saved list changes, so it turns into "Saved".
-                  child: ValueListenableBuilder<List<SavedJourney>>(
-                    valueListenable: savedJourneys,
-                    builder: (BuildContext context, List<SavedJourney> _, Widget? __) {
-                      final SavedJourney? j = journey;
-                      final bool saved = j != null && isJourneySaved(j);
-                      return ElevatedButton.icon(
-                        // Off when there is nothing to save or it is already saved.
-                        onPressed: (j == null || saved) ? null : () => saveJourney(j),
-                        icon: Icon(saved ? Icons.check : Icons.bookmark, size: 20),
-                        label: Text(
-                          saved ? 'Saved · 저장됨' : 'Save my journey 여정 저장하기',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: primaryBlue,
-                          disabledBackgroundColor: Colors.white70,
-                          disabledForegroundColor: primaryBlue,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(builder: (context) => const LoginPage(language: AppLanguage.english)),
-                            (route) => false,
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.white),
+                  // Goes back to the screen that opened Farewell.
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back, size: 20),
+                    label: const Text(
+                      'Back · 돌아가기',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: primaryBlue,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Start a new semester', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
                 ),
                 const SizedBox(height: 20),
