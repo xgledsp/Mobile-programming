@@ -11,14 +11,17 @@ import 'profile/profile_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Start application-wide internet monitoring.
+  // Initialize the app-wide connectivity monitor.
   ConnectivityService.instance.initialize();
 
-  // Preserve existing calendar loading.
+  // Load identity first because account-scoped stores use the profile email.
+  await ProfileStore.instance.load();
+
+  // Load local calendar data.
   await eventStore.load();
 
-  // [Profile] Saved name / email (Edit profile on the Me tab).
-  await ProfileStore.instance.load();
+  // Load this profile's saved journey archive.
+  await loadSavedJourneys();
 
   runApp(const SouthKoreaApp());
 }
