@@ -107,7 +107,7 @@ const List<List<String>> quizKeyboardRows = [
 // when it needs at most 6 tiles and uses letters from the built-in keyboard.
 const List<QuizWord> quizWords = [
   QuizWord(hangul: '학교', romanization: 'hak-gyo', meaning: 'school, campus'),
-  QuizWord(hangul: '집', romanization: 'jip', meaning: 'home, house'),
+  
   QuizWord(hangul: '책상', romanization: 'chaek-sang', meaning: 'desk'),
   QuizWord(hangul: '연필', romanization: 'yeon-pil', meaning: 'pencil'),
   QuizWord(hangul: '식당', romanization: 'sik-dang', meaning: 'restaurant, cafeteria'),
@@ -122,8 +122,10 @@ const List<QuizWord> quizWords = [
   QuizWord(hangul: '시간', romanization: 'si-gan', meaning: 'time'),
   QuizWord(hangul: '커피', romanization: 'keo-pi', meaning: 'coffee'),
   QuizWord(hangul: '우유', romanization: 'u-yu', meaning: 'milk'),
-  QuizWord(hangul: '물', romanization: 'mul', meaning: 'water'),
-  QuizWord(hangul: '밥', romanization: 'bap', meaning: 'rice, meal'),
+  QuizWord(hangul: '가족', romanization: 'ga-jok', meaning: 'family'),
+  QuizWord(hangul: '바람', romanization: 'ba-ram', meaning: 'wind'),
+  QuizWord(hangul: '점심', romanization: 'jeom-sim', meaning: 'lunch'),
+  
   QuizWord(hangul: '김치', romanization: 'gim-chi', meaning: 'kimchi'),
   QuizWord(hangul: '버스', romanization: 'beo-seu', meaning: 'bus'),
   QuizWord(hangul: '택시', romanization: 'taek-si', meaning: 'taxi'),

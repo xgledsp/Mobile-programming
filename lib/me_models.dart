@@ -2,6 +2,7 @@ import 'dart:convert'; // [저장 기능 추가] 일정 목록 <-> JSON 문자�
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // [저장 기능 추가]
+import 'profile/profile_store.dart';
 
 // ================================================================
 // ME PAGE DATA MODELS
@@ -125,17 +126,23 @@ int daysBetween(DateTime a, DateTime b) =>
         .difference(DateTime.utc(a.year, a.month, a.day))
         .inDays;
 
-/// A stay in Korea: the current one (live) or one saved from Farewell.
+/// Represents one semester/stay in Korea.
+///
+/// Instances are saved in the local journey archive and displayed
+/// by the Me page. Each record stores a snapshot of quest/word progress
+/// from the moment the user saved their journey.
 class SavedJourney {
   final String titleEn;
   final String titleKo;
-  final DateTime arrivalDate; // From My stay on the Quests tab
-  final DateTime? returnDate; // Null while it is not set in My stay
-  final int arrivalDone; // Arrival quests done / created
+  final DateTime arrivalDate;
+  final DateTime? returnDate;
+
+  final int arrivalDone;
   final int arrivalTotal;
-  final int returnDone; // Return quests done / created
+  final int returnDone;
   final int returnTotal;
-  final int wordsLearned; // Different words solved in the Word Quiz
+
+  final int wordsLearned;
   final bool completed;
 
   const SavedJourney({
@@ -151,14 +158,68 @@ class SavedJourney {
     this.completed = false,
   });
 
-  /// Days in Korea so far, up to the return date (both days count, so
-  /// Sep 1 to Sep 3 is 3 days, same as the Farewell screen). 0 before arrival.
+  /// Converts the journey to JSON so SharedPreferences can persist it.
+  Map<String, dynamic> toJson() => {
+    'titleEn': titleEn,
+    'titleKo': titleKo,
+    'arrivalDate': arrivalDate.toIso8601String(),
+    'returnDate': returnDate?.toIso8601String(),
+    'arrivalDone': arrivalDone,
+    'arrivalTotal': arrivalTotal,
+    'returnDone': returnDone,
+    'returnTotal': returnTotal,
+    'wordsLearned': wordsLearned,
+    'completed': completed,
+  };
+
+  /// Reconstructs a saved journey from JSON.
+  ///
+  /// Defaults are supplied for optional/older fields to avoid a malformed
+  /// record crashing the entire Me page.
+  factory SavedJourney.fromJson(Map<String, dynamic> json) {
+    return SavedJourney(
+      titleEn: json['titleEn'] as String? ?? 'My Korea semester',
+      titleKo: json['titleKo'] as String? ?? '나의 한국 생활',
+      arrivalDate: DateTime.tryParse(
+        json['arrivalDate'] as String? ?? '',
+      ) ??
+          DateTime.now(),
+      returnDate: DateTime.tryParse(
+        json['returnDate'] as String? ?? '',
+      ),
+      arrivalDone: json['arrivalDone'] as int? ?? 0,
+      arrivalTotal: json['arrivalTotal'] as int? ?? 0,
+      returnDone: json['returnDone'] as int? ?? 0,
+      returnTotal: json['returnTotal'] as int? ?? 0,
+      wordsLearned: json['wordsLearned'] as int? ?? 0,
+      completed: json['completed'] as bool? ?? false,
+    );
+  }
+
+  /// Calculates inclusive days in Korea.
+  ///
+  /// Example: September 1 through September 3 = 3 days.
+  /// Before the arrival date, the value is zero.
   int get daysInKorea {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
-    final DateTime? back = returnDate;
-    final DateTime end = (back != null && back.isBefore(today)) ? back : today;
-    final int days = end.difference(arrivalDate).inDays + 1;
+
+    final DateTime end =
+    returnDate != null && returnDate!.isBefore(today)
+        ? DateTime(
+      returnDate!.year,
+      returnDate!.month,
+      returnDate!.day,
+    )
+        : today;
+
+    final DateTime start = DateTime(
+      arrivalDate.year,
+      arrivalDate.month,
+      arrivalDate.day,
+    );
+
+    final int days = end.difference(start).inDays + 1;
     return days < 0 ? 0 : days;
   }
 }
@@ -279,28 +340,127 @@ class EventStore extends ChangeNotifier {
 final EventStore eventStore = EventStore();
 
 
+// ===================================================================
+// SAVED JOURNEY ARCHIVE
+// ===================================================================
+//
+// Farewell saves a snapshot here.
+// Me listens to savedJourneys and displays archived stays.
+//
+// Storage is scoped to the local profile email. We load the profile
+// before loading this archive in main.dart.
+//
+// Note: SharedPreferences is local-device persistence. It does not
+// provide cloud sync between devices.
+//
 
-/// Journeys the user saved from the Farewell screen.
-/// The Me tab and the Farewell button listen to it.
-/// (Kept while the app runs for now. Saving to the device comes
-/// with the shared storage.)
 final ValueNotifier<List<SavedJourney>> savedJourneys =
-    ValueNotifier<List<SavedJourney>>([]);
+ValueNotifier<List<SavedJourney>>([]);
 
-/// What the Me tab shows: only the journeys the user really saved.
-/// (The "Sarah" sample was removed: it looked like the user's own data.)
+/// The list shown by the Me page.
 List<SavedJourney> get shownJourneys => savedJourneys.value;
 
-/// True when a journey with the same dates is already saved.
-bool isJourneySaved(SavedJourney journey) {
-  return savedJourneys.value.any((SavedJourney j) =>
-      j.arrivalDate == journey.arrivalDate &&
-      j.returnDate == journey.returnDate);
+/// Account-specific storage key.
+///
+/// The email is normalized and encoded so the resulting key is stable.
+/// This is an account partition, not a security boundary.
+String _journeyStorageKey() {
+  final String email =
+  ProfileStore.instance.profile.value.email.trim().toLowerCase();
+
+  final String account = email.isEmpty
+      ? 'local_guest'
+      : email.codeUnits.map((int c) => c.toRadixString(16)).join('_');
+
+  return 'saved_journeys_v1_$account';
 }
 
-/// Adds a journey once. Saving the same journey again does nothing.
-void saveJourney(SavedJourney journey) {
+/// Checks whether a journey with the same arrival/return dates is already
+/// archived. Avoid duplicate saves when a user taps the button repeatedly.
+bool isJourneySaved(SavedJourney journey) {
+  return savedJourneys.value.any((SavedJourney existing) {
+    return isSameDay(existing.arrivalDate, journey.arrivalDate) &&
+        ((existing.returnDate == null && journey.returnDate == null) ||
+            (existing.returnDate != null &&
+                journey.returnDate != null &&
+                isSameDay(existing.returnDate!, journey.returnDate!)));
+  });
+}
+
+/// Saves a journey to memory AND SharedPreferences.
+///
+/// This is async so the Farewell UI can wait for the disk write and
+/// display success only after the operation has completed.
+Future<void> saveJourney(SavedJourney journey) async {
   if (isJourneySaved(journey)) return;
-  // A new list (not .add) so the listeners hear about the change.
-  savedJourneys.value = [...savedJourneys.value, journey];
+
+  final List<SavedJourney> updated = [
+    ...savedJourneys.value,
+    journey,
+  ];
+
+  final String encoded = jsonEncode(
+    updated.map((SavedJourney item) => item.toJson()).toList(),
+  );
+
+  final SharedPreferences prefs =
+  await SharedPreferences.getInstance();
+
+  final bool persisted = await prefs.setString(
+    _journeyStorageKey(),
+    encoded,
+  );
+
+  if (!persisted) {
+    throw StateError('Could not persist saved journey.');
+  }
+
+  // Notify listeners only after the persistent write succeeds.
+  savedJourneys.value = updated;
+}
+
+/// Loads saved journeys for the currently signed-in local profile.
+///
+/// Invalid individual data can be caught so the app remains usable
+/// even if a preference value was corrupted.
+Future<void> loadSavedJourneys() async {
+  final SharedPreferences prefs =
+  await SharedPreferences.getInstance();
+
+  final String? raw = prefs.getString(_journeyStorageKey());
+
+  if (raw == null || raw.isEmpty) {
+    savedJourneys.value = [];
+    return;
+  }
+
+  try {
+    final dynamic decoded = jsonDecode(raw);
+
+    if (decoded is! List) {
+      savedJourneys.value = [];
+      return;
+    }
+
+    final List<SavedJourney> journeys = [];
+
+    for (final dynamic item in decoded) {
+      if (item is! Map) continue;
+
+      try {
+        journeys.add(
+          SavedJourney.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        );
+      } catch (error) {
+        debugPrint('Skipping invalid saved journey: $error');
+      }
+    }
+
+    savedJourneys.value = journeys;
+  } catch (error) {
+    debugPrint('Saved journey archive could not be loaded: $error');
+    savedJourneys.value = [];
+  }
 }

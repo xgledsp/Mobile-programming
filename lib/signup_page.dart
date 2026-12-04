@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'main_scaffold.dart';
 import 'profile/profile_store.dart';
+import 'quiz_session.dart';
 
 class SignupPage extends StatefulWidget {
   final AppLanguage language;
@@ -132,6 +133,8 @@ class _SignupPageState extends State<SignupPage> {
         );
         return;
       }
+            await QuizSession.instance.loadFor(email);
+      if (!mounted) return;
 
       // Account is saved successfully.
       // Enter the application.
