@@ -11,13 +11,17 @@ import 'notice_models.dart';
 //
 // File attachments are not supported (they would need OCR or an AI API).
 //
-// LocalNoticeAnalyzer works without an API: it finds the real dates in the
-// text, and only the summary is toy text. To go live, write an
-// ApiNoticeAnalyzer that implements the same interface and pass it to
-// NoticePage. The page itself does not need to change.
+// LocalNoticeAnalyzer works without an API (offline). It can't explain the
+// notice, so its result is marked isOffline: the page then says the AI
+// explanation is not available offline and turns off "Add to calendar".
+// The AI version is AiNoticeAnalyzer (notice_ai_analyzer.dart).
 // ================================================================
 
 /// Shown when the user pastes something that is not text.(사용자가 텍스트 아닌 다른 것 붙여넣기 했을 때)
+/// Shown instead of the explanation when the AI can't be used.
+const String offlineMessageEn = 'AI explanations are not available offline.';
+const String offlineMessageKo = '오프라인에서는 AI 설명을 보여드리는 게 불가능해요.';
+
 const String notTextMessage =
     "Sorry, it wasn't text so I couldn't interpret it. Please paste the text.";
 
@@ -40,13 +44,11 @@ bool looksLikeText(String text) {
 // When a date from a notice is added to the Me calendar, the plan keeps
 // these steps; tapping the plan's title in the Me calendar shows them.
 //
-// TODO(API): for now every date gets the whole "SO, WHAT DO I DO?" list
-// of its notice (toy text from [LocalNoticeAnalyzer]). When the AI API is
-// connected, change ONLY this function, e.g. ask the API for the steps of
-// this one date, or pick the steps that belong to [event]. The calendar
-// and the notice page do not need to change.
+// AiNoticeAnalyzer gives each date its own steps; those are used first.
+// A date without its own steps gets the notice's whole list.
+// (Offline results can't be added to the calendar at all.)
 List<String> whatToDoForEvent(ScheduleEvent event, NoticeAnalysis analysis) {
-  return analysis.steps;
+  return event.steps.isNotEmpty ? event.steps : analysis.steps;
 }
 
 abstract class NoticeAnalyzer {
@@ -54,11 +56,10 @@ abstract class NoticeAnalyzer {
   Future<NoticeAnalysis> analyze(String noticeText);
 }
 
-/// Explains pasted notice text WITHOUT an API.
+/// Reads pasted notice text WITHOUT an API (offline).
 /// - The dates are real: [NoticeDateParser] reads them from the text.
 /// - The English titles come from a small glossary of school words.
-/// - TODO(API): the summary is toy text. When the AI API is connected,
-///   replace this class (or only [_summary]) with the real call.
+/// - There is no explanation: the result is marked [NoticeAnalysis.isOffline].
 class LocalNoticeAnalyzer implements NoticeAnalyzer {
   final NoticeDateParser parser;
   final DateTime Function() clock;
@@ -77,14 +78,15 @@ class LocalNoticeAnalyzer implements NoticeAnalyzer {
     ];
 
     return NoticeAnalysis(
-      title: dates.isEmpty ? 'No dates found' : 'Dates in your notice',
+      title: 'Your notice',
       originalText: noticeText,
-      summary: _summary(dates, events, now),
+      summary: '$offlineMessageEn $offlineMessageKo',
       steps: [
         for (int i = 0; i < dates.length; i++) _step(dates[i], events[i], now),
         'Check the official notice for details and exact conditions.',
       ],
       deadlines: events,
+      isOffline: true,
     );
   }
 
@@ -122,23 +124,6 @@ class LocalNoticeAnalyzer implements NoticeAnalyzer {
         : formatNoticeDate(d.when);
     final String passed = d.when.isBefore(now) ? ' (already passed)' : '';
     return '$what: $when$passed';
-  }
-
-  String _summary(
-      List<NoticeDate> dates, List<ScheduleEvent> events, DateTime now) {
-    const String toy =
-        '[Toy text] A plain-English explanation of the whole notice '
-        'will appear here once the AI API is connected.';
-    if (dates.isEmpty) {
-      return 'No dates or deadlines were found in this notice. $toy';
-    }
-    final int upcoming = dates.where((d) => !d.when.isBefore(now)).length;
-    final int next = dates.indexWhere((d) => !d.when.isBefore(now));
-    final String nextText = next == -1
-        ? 'All of them have already passed.'
-        : 'The next one is ${events[next].titleEn} on ${formatNoticeDate(dates[next].when)}.';
-    final String count = dates.length == 1 ? '1 date' : '${dates.length} dates';
-    return 'Found $count in this notice ($upcoming upcoming). $nextText $toy';
   }
 }
 

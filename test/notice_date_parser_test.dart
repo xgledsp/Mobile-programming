@@ -74,6 +74,8 @@ void main() {
     expect(analysis.deadlines.map((e) => e.titleEn), ['Course registration closes', 'Classes start']);
     expect(analysis.deadlines.map((e) => e.titleKo), ['수강신청 마감', '개강']);
     expect(analysis.steps.first, contains('(already passed)'));
-    expect(analysis.summary, contains('1 upcoming'));
+    // Offline: no toy text, and the page will say AI is not available.
+    expect(analysis.isOffline, isTrue);
+    expect(analysis.summary, isNot(contains('Toy')));
   });
 }

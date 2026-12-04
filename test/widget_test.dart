@@ -41,7 +41,10 @@ class _TestAnalyzer implements NoticeAnalyzer {
 
 void main() {
   // [저장 기능 추가] 캘린더에 추가하면 저장도 되니까, 가짜 저장소를 준비해요.
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await eventStore.load(); // each test starts with an empty calendar
+  });
 
   testWidgets('Paste text -> explain -> add future date to calendar',
       (WidgetTester tester) async {
@@ -80,7 +83,45 @@ void main() {
         reason: 'past date was not added, so not everything is added');
   });
 
-  testWidgets('Real pasted notice -> dates found by the local analyzer',
+  testWidgets('Past date asks "add anyway?" before it is added',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: NoticePage(analyzer: _TestAnalyzer())),
+    );
+    await tester.enterText(find.byType(TextField), '수강신청 안내');
+    await tester.pump();
+    await tester.tap(find.text('Explain this notice · 공지 해석하기'));
+    await tester.pumpAndSettle();
+
+    final Finder addButton = find.text('Add dates to calendar · 캘린더에 추가');
+    await tester.ensureVisible(addButton);
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+
+    // The past date can be checked by hand now.
+    await tester.tap(find.text('Past deadline · 지난 마감'));
+    await tester.pump();
+    final int before = eventStore.events.length;
+
+    // "No" keeps the sheet open and adds nothing.
+    await tester.tap(find.text('Add 2 · 2개 추가'));
+    await tester.pumpAndSettle();
+    expect(find.text('이미 기한이 지난 일정입니다. 그래도 추가하시겠습니까?'),
+        findsOneWidget);
+    await tester.tap(find.text('No · 아니요'));
+    await tester.pumpAndSettle();
+    expect(eventStore.events.length, before);
+    expect(find.text('Add 2 · 2개 추가'), findsOneWidget);
+
+    // "Add anyway" adds both.
+    await tester.tap(find.text('Add 2 · 2개 추가'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add anyway · 추가하기'));
+    await tester.pumpAndSettle();
+    expect(eventStore.events.length, before + 2);
+  });
+
+  testWidgets('Offline: no AI explanation and calendar is turned off',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: NoticePage()));
 
@@ -93,16 +134,19 @@ void main() {
     await tester.tap(find.text('Explain this notice · 공지 해석하기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dates in your notice'), findsOneWidget);
+    // No key in tests -> the offline analyzer is used.
+    expect(find.text(offlineMessageKo), findsOneWidget);
+    expect(find.textContaining('Toy'), findsNothing);
+    expect(find.text('WHAT IT MEANS 뜻'), findsNothing);
+    expect(find.text('Add dates to calendar · 캘린더에 추가'), findsNothing);
 
-    final Finder addButton = find.text('Add dates to calendar · 캘린더에 추가');
-    await tester.ensureVisible(addButton);
-    await tester.tap(addButton);
+    final Finder offlineButton =
+        find.text('Online only · 오프라인에서는 일정을 추가할 수 없어요');
+    await tester.ensureVisible(offlineButton);
+    await tester.tap(offlineButton);
     await tester.pumpAndSettle();
-
-    expect(find.text('Course registration closes · 수강신청 마감'), findsOneWidget);
-    expect(find.text('Classes start · 개강'), findsOneWidget);
-    expect(find.text('Add 2 · 2개 추가'), findsOneWidget);
+    expect(find.text('Add to your calendar?'), findsNothing,
+        reason: 'the calendar sheet does not open offline');
   });
 
   testWidgets('Pasted image (object character) shows the "not text" message',
@@ -112,11 +156,12 @@ void main() {
     // Rich content with an image pastes as U+FFFC.
     await tester.enterText(find.byType(TextField), '￼');
     await tester.pump();
+    await tester.ensureVisible(find.text('Explain this notice · 공지 해석하기'));
     await tester.tap(find.text('Explain this notice · 공지 해석하기'));
     await tester.pump();
 
     expect(find.text(notTextMessage), findsOneWidget);
-    expect(find.text('Dates in your notice'), findsNothing);
+    expect(find.text(offlineMessageKo), findsNothing);
 
     // Pasting real text hides the message again.
     await tester.enterText(find.byType(TextField), '수강신청 안내');

@@ -27,12 +27,18 @@ class NoticeAnalysis {
   /// Dates that can be added to the calendar. Empty if the notice has none.
   final List<ScheduleEvent> deadlines;
 
+  /// True when the AI was not used (no API key, or no internet).
+  /// The page then shows "AI explanation is not available offline"
+  /// instead of the explanation, and dates can't be added to the calendar.
+  final bool isOffline;
+
   const NoticeAnalysis({
     required this.title,
     required this.originalText,
     required this.summary,
     required this.steps,
     required this.deadlines,
+    this.isOffline = false,
   });
 }
 

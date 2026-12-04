@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'me_models.dart';
+import 'notice_ai_analyzer.dart';
 import 'notice_models.dart';
 import 'notice_service.dart';
 
@@ -24,11 +25,14 @@ import 'notice_service.dart';
 enum _Stage { input, loading, result, error }
 
 class NoticePage extends StatefulWidget {
-  final NoticeAnalyzer analyzer;
+  /// Null = the default: the AI API when a key is set in
+  /// hodu_secrets.json, otherwise the offline [LocalNoticeAnalyzer]
+  /// (see [createNoticeAnalyzer]). Tests pass their own.
+  final NoticeAnalyzer? analyzer;
 
   const NoticePage({
     super.key,
-    this.analyzer = const LocalNoticeAnalyzer(),
+    this.analyzer,
   });
 
   @override
@@ -46,6 +50,9 @@ class _NoticePageState extends State<NoticePage> {
 
   NoticeAnalysis? _analysis;
   bool _showFullOriginal = false;
+
+  late final NoticeAnalyzer _analyzer =
+      widget.analyzer ?? createNoticeAnalyzer();
 
   @override
   void initState() {
@@ -88,7 +95,7 @@ class _NoticePageState extends State<NoticePage> {
     setState(() => _stage = _Stage.loading);
 
     try {
-      final NoticeAnalysis analysis = await widget.analyzer.analyze(text);
+      final NoticeAnalysis analysis = await _analyzer.analyze(text);
       if (!mounted) return;
       setState(() {
         _analysis = analysis;
@@ -383,26 +390,30 @@ class _NoticePageState extends State<NoticePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.red.shade50,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.red.shade200),
+          if (a.isOffline)
+            _buildOfflineMessage()
+          else
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'AI explanation. Always double-check exact dates in the official notice.',
+                      style:
+                          TextStyle(color: Colors.red.shade900, fontSize: 12),
+                    ),
+                  )
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'AI explanation. Always double-check exact dates in the official notice.',
-                    style: TextStyle(color: Colors.red.shade900, fontSize: 12),
-                  ),
-                )
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
           Text(a.title,
               style: const TextStyle(
@@ -441,21 +452,43 @@ class _NoticePageState extends State<NoticePage> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          _label('WHAT IT MEANS 뜻'),
-          const SizedBox(height: 8),
-          Text(a.summary,
-              style:
-                  const TextStyle(fontSize: 14, height: 1.5, color: darkText)),
-          const SizedBox(height: 24),
-          _label('SO, WHAT DO I DO? 어떻게 해야 할까요?'),
-          const SizedBox(height: 12),
-          for (int i = 0; i < a.steps.length; i++) ...[
-            _buildStep(i + 1, a.steps[i]),
+          // Offline: no explanation and no calendar (the AI isn't used).
+          if (!a.isOffline) ...[
+            const SizedBox(height: 24),
+            _label('WHAT IT MEANS 뜻'),
+            const SizedBox(height: 8),
+            Text(a.summary,
+                style: const TextStyle(
+                    fontSize: 14, height: 1.5, color: darkText)),
+            const SizedBox(height: 24),
+            _label('SO, WHAT DO I DO? 어떻게 해야 할까요?'),
             const SizedBox(height: 12),
+            for (int i = 0; i < a.steps.length; i++) ...[
+              _buildStep(i + 1, a.steps[i]),
+              const SizedBox(height: 12),
+            ],
           ],
           const SizedBox(height: 18),
-          if (a.deadlines.isEmpty)
+          if (a.isOffline)
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton.icon(
+                onPressed: null,
+                icon: const Icon(Icons.cloud_off, size: 20),
+                label: const Text(
+                  'Online only · 오프라인에서는 일정을 추가할 수 없어요',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  disabledBackgroundColor: borderGray,
+                  disabledForegroundColor: lightText,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            )
+          else if (a.deadlines.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -522,6 +555,42 @@ class _NoticePageState extends State<NoticePage> {
     );
   }
 
+  /// Shown at the top of an offline result instead of the AI disclaimer.
+  Widget _buildOfflineMessage() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.cloud_off, color: Colors.orange.shade800),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(offlineMessageEn,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.orange.shade900)),
+                const SizedBox(height: 2),
+                Text(offlineMessageKo,
+                    style:
+                        TextStyle(fontSize: 12, color: Colors.orange.shade900)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _label(String text) => Text(text,
       style: const TextStyle(
           fontSize: 12, fontWeight: FontWeight.bold, color: lightText));
@@ -560,7 +629,8 @@ class _NoticePageState extends State<NoticePage> {
 
 // ================================================================
 // "Add to calendar" bottom sheet: pick which dates to add.
-// Past dates and dates already in the calendar can't be picked.
+// Dates already in the calendar can't be picked. Past dates start
+// unchecked; if one is checked, the user is asked to confirm first.
 // Pops with the chosen events, or null if cancelled.
 // ================================================================
 
@@ -577,13 +647,64 @@ class _CalendarSheetState extends State<_CalendarSheet> {
   late final Set<ScheduleEvent> _selected;
 
   bool _isPast(ScheduleEvent e) => e.dateTime.isBefore(DateTime.now());
-  bool _canPick(ScheduleEvent e) => !_isPast(e) && !eventStore.contains(e);
+  bool _canPick(ScheduleEvent e) => !eventStore.contains(e);
 
   @override
   void initState() {
     super.initState();
-    // Upcoming dates start checked.
-    _selected = widget.deadlines.where(_canPick).toSet();
+    // Upcoming dates start checked; past ones can still be checked by hand.
+    _selected =
+        widget.deadlines.where((e) => _canPick(e) && !_isPast(e)).toSet();
+  }
+
+  /// Pops with the chosen dates. If any of them has already passed,
+  /// asks "add it anyway?" first; "No" keeps the sheet open.
+  Future<void> _confirmAndAdd() async {
+    final List<ScheduleEvent> chosen =
+        widget.deadlines.where(_selected.contains).toList();
+    final List<ScheduleEvent> past = chosen.where(_isPast).toList();
+
+    if (past.isNotEmpty) {
+      final bool? ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(Icons.history, color: Colors.orange.shade700),
+          title: const Text('This date has already passed'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('이미 기한이 지난 일정입니다. 그래도 추가하시겠습니까?',
+                  style: TextStyle(fontSize: 14, color: darkText)),
+              const SizedBox(height: 12),
+              for (final ScheduleEvent e in past)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                      '• ${e.titleEn} · ${formatNoticeDate(e.dateTime)}',
+                      style: const TextStyle(fontSize: 12, color: lightText)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('No · 아니요'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryBlue,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Add anyway · 추가하기'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    Navigator.of(context).pop(chosen);
   }
 
   @override
@@ -635,11 +756,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: count == 0
-                          ? null
-                          : () => Navigator.of(context).pop(widget.deadlines
-                              .where(_selected.contains)
-                              .toList()),
+                      onPressed: count == 0 ? null : _confirmAndAdd,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
