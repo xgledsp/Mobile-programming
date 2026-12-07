@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'app_theme.dart';
 import 'hodu/ai_client.dart';
 import 'hodu/ai_client_factory.dart';
 import 'hodu/hodu_config.dart';
@@ -53,8 +54,10 @@ class AiNoticeAnalyzer implements NoticeAnalyzer {
     final String reply;
     try {
       reply = await client.createReply(
-        system: buildNoticePrompt(now),
-        messages: [AiMessage.user(noticeText)],
+        // Korean mode -> the explanation is written in Korean.
+        system: buildNoticePrompt(now, korean: isKoreanMode),
+        // "2027 03 01" -> "2027-03-01" so the AI reads it as a date.
+        messages: [AiMessage.user(normalizeSpacedDates(noticeText))],
       );
     } on AiException catch (e) {
       // No internet -> offline result. Other problems (wrong key, server
@@ -68,7 +71,10 @@ class AiNoticeAnalyzer implements NoticeAnalyzer {
 
 /// Instructions for the AI. Today's date is given so it can fill in
 /// a missing year ("9월 12일까지").
-String buildNoticePrompt(DateTime now) {
+///
+/// [korean]: the user chose 한국어 on the onboarding screen, so the
+/// explanation (title, summary, steps) is written in Korean.
+String buildNoticePrompt(DateTime now, {bool korean = false}) {
   final String today = '${now.year}-${_two(now.month)}-${_two(now.day)}';
   return '''
 You help international students in South Korea understand Korean school notices.
@@ -76,8 +82,8 @@ Today is $today. The user sends the text of a Korean notice.
 
 Answer with ONE JSON object only (no markdown, no text around it):
 {
-  "title": "short English title of the notice",
-  "summary": "2-4 plain-English sentences: what the notice means",
+  "title": "short title of the notice",
+  "summary": "2-4 plain sentences: what the notice means",
   "steps": ["what the student has to do, in order, one short sentence each"],
   "deadlines": [
     {
@@ -92,8 +98,9 @@ Answer with ONE JSON object only (no markdown, no text around it):
 }
 
 Rules:
-- Write everything in English except titleKo and line.
+${korean ? '- Write title, summary and all steps in natural, easy Korean (한국어). Keep titleEn in English. titleKo and line stay in Korean.' : '- Write everything in English except titleKo and line.'}
 - Use only dates that are written in the notice. Never invent dates.
+- Dates can be written in many ways: "2027-03-01", "2027. 3. 1.", "2027/03/01", "2027년 3월 1일", "3월 1일", "2027 03 01". All of them are dates.
 - If the year is missing, use the year from the notice, otherwise the year that makes sense from today.
 - No time given: use 23:59 for a deadline (end) and 00:00 for a start. "24:00" means 23:59.
 - No dates in the notice: "deadlines": [].

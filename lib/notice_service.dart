@@ -38,6 +38,30 @@ bool looksLikeText(String text) {
 }
 
 // ----------------------------------------------------------------
+// SPACE-SEPARATED DATES -> YYYY-MM-DD
+// ----------------------------------------------------------------
+//
+// The AI (and the offline parser) don't read "2027 03 01" as a date,
+// only "2027-03-01". So before the text is analyzed, dates written with
+// spaces only ("2027 03 01", "2027 3 1") are rewritten as "2027-03-01".
+// The user still sees their own text as the original.
+// 공백으로만 구분된 날짜("2027 03 01")를 "2027-03-01"로 바꿔서 분석해요.
+final RegExp _spacedDate =
+    RegExp(r'(?<![\d.\-/])(20\d{2})[ \t]+(\d{1,2})[ \t]+(\d{1,2})(?![\d.\-/:])');
+
+String normalizeSpacedDates(String text) {
+  return text.replaceAllMapped(_spacedDate, (Match m) {
+    final int year = int.parse(m.group(1)!);
+    final int month = int.parse(m.group(2)!);
+    final int day = int.parse(m.group(3)!);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return m.group(0)!;
+    final String mm = month.toString().padLeft(2, '0');
+    final String dd = day.toString().padLeft(2, '0');
+    return '$year-$mm-$dd';
+  });
+}
+
+// ----------------------------------------------------------------
 // "SO, WHAT DO I DO?" -> calendar plan details
 // ----------------------------------------------------------------
 //
@@ -72,7 +96,8 @@ class LocalNoticeAnalyzer implements NoticeAnalyzer {
   @override
   Future<NoticeAnalysis> analyze(String noticeText) async {
     final DateTime now = clock();
-    final List<NoticeDate> dates = parser.parse(noticeText, now: now);
+    final List<NoticeDate> dates =
+        parser.parse(normalizeSpacedDates(noticeText), now: now);
     final List<ScheduleEvent> events = [
       for (final NoticeDate d in dates) _toEvent(d)
     ];

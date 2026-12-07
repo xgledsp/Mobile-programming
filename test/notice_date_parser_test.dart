@@ -78,4 +78,20 @@ void main() {
     expect(analysis.isOffline, isTrue);
     expect(analysis.summary, isNot(contains('Toy')));
   });
+
+  test('normalizeSpacedDates: "2027 03 01" becomes "2027-03-01"', () {
+    expect(normalizeSpacedDates('개강: 2027 03 01'), '개강: 2027-03-01');
+    expect(normalizeSpacedDates('2027 3 1 10:00 ~ 2027 3 5'),
+        '2027-03-01 10:00 ~ 2027-03-05');
+    // Not dates: left alone.
+    expect(normalizeSpacedDates('2027 13 01'), '2027 13 01');
+    expect(normalizeSpacedDates('문의 2027 1234'), '문의 2027 1234');
+    expect(normalizeSpacedDates('2027. 03. 01.'), '2027. 03. 01.');
+  });
+
+  test('LocalNoticeAnalyzer reads space-separated dates', () async {
+    final LocalNoticeAnalyzer analyzer = LocalNoticeAnalyzer(clock: () => now);
+    final analysis = await analyzer.analyze('• 개강: 2027 03 02');
+    expect(analysis.deadlines.single.dateTime, DateTime(2027, 3, 2, 9));
+  });
 }
