@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'signup_page.dart';
 import 'main_scaffold.dart';
+import 'me_models.dart';
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 
@@ -57,13 +58,13 @@ class _LoginPageState extends State<LoginPage> {
     final String password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
-      _showMessage('Please enter your email and password.');
+      _showMessage(bi('Please enter your email and password.', '이메일과 비밀번호를 입력해 주세요.', sep: '\n'));
       return;
     }
 
     if (_store.profile.value.email.isEmpty) {
       _showMessage(
-        'No saved account was found. Please sign up first.',
+        bi('No saved account was found. Please sign up first.', '저장된 계정이 없어요. 먼저 회원가입을 해 주세요.', sep: '\n'),
       );
       return;
     }
@@ -79,10 +80,12 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (!authenticated) {
-        _showMessage('Incorrect email or password.');
+        _showMessage(bi('Incorrect email or password.', '이메일 또는 비밀번호가 올바르지 않아요.', sep: '\n'));
         return;
       }
-            await QuizSession.instance.loadFor(email);
+      await QuizSession.instance.loadFor(email);
+      // Me page data (calendar events, saved journeys) of this account.
+      await loadAccountData();
       if (!mounted) return;
 
       Navigator.pushAndRemoveUntil(
@@ -97,7 +100,7 @@ class _LoginPageState extends State<LoginPage> {
     } catch (error) {
       if (mounted) {
         _showMessage(
-          'Login failed. Please try again.',
+          bi('Login failed. Please try again.', '로그인에 실패했어요. 다시 시도해 주세요.', sep: '\n'),
         );
       }
 
@@ -142,9 +145,9 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               const SizedBox(height: 20),
 
-              const Text(
-                'Welcome back!',
-                style: TextStyle(
+              Text(
+                bi('Welcome back!', '다시 오신 걸 환영해요!', sep: '\n'),
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   color: darkText,
@@ -153,9 +156,9 @@ class _LoginPageState extends State<LoginPage> {
 
               const SizedBox(height: 8),
 
-              const Text(
-                'Log in to continue your Korea journey.',
-                style: TextStyle(
+              Text(
+                bi('Log in to continue your Korea journey.', '로그인하고 한국 여정을 이어가세요.', sep: '\n'),
+                style: const TextStyle(
                   fontSize: 14,
                   color: lightText,
                 ),
@@ -164,7 +167,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 40),
 
               _buildTextField(
-                'Email address',
+                bi('Email address', '이메일 주소'),
                 'you@example.com',
                 controller: _emailController,
                 keyboard: TextInputType.emailAddress,
@@ -173,8 +176,8 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 20),
 
               _buildTextField(
-                'Password',
-                'Enter your password',
+                bi('Password', '비밀번호'),
+                bi('Enter your password', '비밀번호를 입력하세요'),
                 controller: _passwordController,
                 isPassword: true,
               ),
@@ -205,9 +208,9 @@ class _LoginPageState extends State<LoginPage> {
                       color: Colors.white,
                     ),
                   )
-                      : const Text(
-                    'Log In',
-                    style: TextStyle(
+                      : Text(
+                    bi('Log In', '로그인'),
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -221,9 +224,9 @@ class _LoginPageState extends State<LoginPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      "Don't have an account? ",
-                      style: TextStyle(color: lightText),
+                    Text(
+                      '${bi("Don't have an account?", '계정이 없나요?', sep: ' ')} ',
+                      style: const TextStyle(color: lightText),
                     ),
 
                     GestureDetector(
@@ -238,9 +241,9 @@ class _LoginPageState extends State<LoginPage> {
                         );
                       },
 
-                      child: const Text(
-                        'Sign up',
-                        style: TextStyle(
+                      child: Text(
+                        bi('Sign up', '회원가입'),
+                        style: const TextStyle(
                           color: primaryBlue,
                           fontWeight: FontWeight.bold,
                         ),

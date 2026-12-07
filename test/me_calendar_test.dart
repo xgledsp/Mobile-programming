@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_programming/app_theme.dart';
 import 'package:mobile_programming/me_models.dart';
 import 'package:mobile_programming/me_page.dart';
+import 'package:mobile_programming/profile/profile_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -66,7 +67,7 @@ void main() {
 
   test('Broken saved data does not crash: starts empty', () async {
     SharedPreferences.setMockInitialValues(
-        {EventStore.storageKey: 'not json'});
+        {EventStore.keyForAccount(): 'not json'});
     final EventStore store = EventStore();
     await store.load();
     expect(store.events, isEmpty);
@@ -202,5 +203,59 @@ void main() {
     expect(find.text('Bank visit (KB)'), findsWidgets);
 
     eventStore.remove(edited);
+  });
+
+  group('Calendar plans are kept per account', () {
+    Future<void> signInAs(String email) async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(ProfileStore.storageKey,
+          '{"name":"Test","email":"$email","passwordHash":"x"}');
+      await ProfileStore.instance.load();
+    }
+
+    final ScheduleEvent plan = ScheduleEvent(
+      titleEn: 'Midterm',
+      titleKo: '중간고사',
+      dateTime: DateTime(2027, 4, 20, 9),
+      sourceEn: 'My plan',
+      sourceKo: '내 일정',
+    );
+
+    tearDown(() async {
+      SharedPreferences.setMockInitialValues({});
+      await ProfileStore.instance.load();
+    });
+
+    test('another account does not see my plans', () async {
+      await signInAs('a@test.com');
+      final EventStore store = EventStore();
+      await store.load();
+      store.add(plan);
+      await pumpEventQueue();
+
+      await signInAs('b@test.com');
+      await store.load();
+      expect(store.events, isEmpty);
+
+      await signInAs('a@test.com');
+      await store.load();
+      expect(store.events.single.titleEn, 'Midterm');
+    });
+
+    test('old shared plans move to the first account that loads', () async {
+      final EventStore old = EventStore();
+      await old.load(); // guest
+      old.add(plan);
+      await pumpEventQueue();
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String guestJson = prefs.getString(EventStore.keyForAccount())!;
+      await prefs.setString(EventStore.storageKey, guestJson);
+
+      await signInAs('a@test.com');
+      final EventStore store = EventStore();
+      await store.load();
+      expect(store.events.single.titleEn, 'Midterm');
+      expect(prefs.containsKey(EventStore.storageKey), isFalse);
+    });
   });
 }

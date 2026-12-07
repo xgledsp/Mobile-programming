@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_theme.dart';
 import 'profile/profile_store.dart';
 
 const List<String> returnPhases = [
@@ -25,17 +26,27 @@ const List<String> returnPhases = [
   'returnDay',
 ];
 
-const Map<String, String> phaseTitles = {
-  'anytime': 'Anytime · 언제든',
-  'lastWeek': 'Last week · 마지막 주',
-  'returnDay': 'Return day · 귀국 당일',
-};
+/// Follows the app language: "Anytime · 언제든" / "언제든".
+Map<String, String> get phaseTitles => {
+      'anytime': bi('Anytime', '언제든'),
+      'lastWeek': bi('Last week', '마지막 주'),
+      'returnDay': bi('Return day', '귀국 당일'),
+    };
 
 class Quest {
   final String id;
   final String title;
   final String titleKo;
   bool done;
+
+  /// Main line to show: Korean title in Korean mode (if there is one).
+  String get displayTitle =>
+      isKoreanMode && titleKo.trim().isNotEmpty ? titleKo : title;
+
+  /// Second, smaller line: the Korean title in English mode.
+  /// Null in Korean mode (displayTitle already shows it) or when empty.
+  String? get displaySubtitle =>
+      isKoreanMode || titleKo.trim().isEmpty ? null : titleKo;
   final String iconKey;
   final String phase;
 
@@ -344,16 +355,7 @@ class QuestStore extends ChangeNotifier {
   String? _loadedAccount;
   Future<void>? _loadInProgress;
 
-  String get _accountId {
-    final String email =
-    ProfileStore.instance.profile.value.email.trim().toLowerCase();
-
-    if (email.isEmpty) return 'local_guest';
-
-    return email.codeUnits
-        .map((int unit) => unit.toRadixString(16))
-        .join('_');
-  }
+  String get _accountId => ProfileStore.instance.accountStorageId;
 
   String get _arrivalKey => 'quests_arrival_v1_$_accountId';
   String get _returnKey => 'quests_return_v1_$_accountId';

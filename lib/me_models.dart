@@ -243,6 +243,15 @@ class EventStore extends ChangeNotifier {
   /// 나중에 저장 형식을 크게 바꾸면 v2처럼 이름을 바꾸면 돼요.
   static const String storageKey = 'me_calendar_events_v1';
 
+  /// [계정별 분리] 로그인한 계정(이메일)마다 일정을 따로 저장해요.
+  /// 실제 키: 'me_calendar_events_v1_<계정>' (SavedJourney와 같은 방식).
+  /// 예전처럼 계정 구분 없이 저장된 'me_calendar_events_v1' 값은
+  /// 처음 로그인한 계정으로 한 번만 옮겨요(load 참고).
+  static String keyForAccount() => '${storageKey}_${_accountPartition()}';
+
+  /// 지금 불러와 둔 일정이 어느 계정의 것인지 (저장할 때 이 키를 써요).
+  String? _loadedKey;
+
   // [수정] 예전에는 샘플 일정을 받아서 시작했지만, 이제 빈 목록으로 시작하고
   // load()가 저장된 일정을 채워요.
   final List<ScheduleEvent> _events = [];
@@ -260,7 +269,22 @@ class EventStore extends ChangeNotifier {
   /// 저장된 데이터가 깨져 있어도 앱이 멈추지 않도록 빈 목록으로 시작해요.
   Future<void> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? saved = prefs.getString(storageKey);
+    final String key = keyForAccount();
+
+    // [계정별 분리] 예전 공용 키에 있던 일정은, 이 계정에 저장된 일정이
+    // 아직 없을 때 한 번만 이 계정으로 옮기고 공용 키는 지워요.
+    // (게스트 상태에서는 옮기지 않아요.)
+    final bool isGuest = key.endsWith('_local_guest');
+    if (!isGuest &&
+        !prefs.containsKey(key) &&
+        prefs.containsKey(storageKey)) {
+      final String? legacy = prefs.getString(storageKey);
+      if (legacy != null) await prefs.setString(key, legacy);
+      await prefs.remove(storageKey);
+    }
+
+    final String? saved = prefs.getString(key);
+    _loadedKey = key;
     _events.clear();
     if (saved != null) {
       try {
@@ -280,7 +304,7 @@ class EventStore extends ChangeNotifier {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String json =
         jsonEncode(_events.map((ScheduleEvent e) => e.toJson()).toList());
-    await prefs.setString(storageKey, json);
+    await prefs.setString(_loadedKey ?? keyForAccount(), json);
   }
 
   /// [저장 기능 추가] 일정이 바뀌었을 때 부르는 함수:
@@ -364,15 +388,19 @@ List<SavedJourney> get shownJourneys => savedJourneys.value;
 ///
 /// The email is normalized and encoded so the resulting key is stable.
 /// This is an account partition, not a security boundary.
-String _journeyStorageKey() {
-  final String email =
-  ProfileStore.instance.profile.value.email.trim().toLowerCase();
+String _journeyStorageKey() => 'saved_journeys_v1_${_accountPartition()}';
 
-  final String account = email.isEmpty
-      ? 'local_guest'
-      : email.codeUnits.map((int c) => c.toRadixString(16)).join('_');
+/// The signed-in account as a storage-key-safe string
+/// (calendar events and saved journeys are stored per account).
+String _accountPartition() => ProfileStore.instance.accountStorageId;
 
-  return 'saved_journeys_v1_$account';
+/// Loads everything on the Me page for the account that is signed in now.
+/// Called at app start and right after login / signup.
+/// A new per-account store that keeps its data in memory can load here
+/// (see "HOW TO ADD A NEW PER-ACCOUNT STORE" in profile/profile_store.dart).
+Future<void> loadAccountData() async {
+  await eventStore.load();
+  await loadSavedJourneys();
 }
 
 /// Checks whether a journey with the same arrival/return dates is already

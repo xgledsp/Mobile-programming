@@ -9,6 +9,7 @@ import 'package:mobile_programming/hodu/history/chat_history_store.dart';
 import 'package:mobile_programming/hodu/history/chat_session.dart';
 import 'package:mobile_programming/hodu/hodu_responder.dart';
 import 'package:mobile_programming/hodu/topic_guard.dart';
+import 'package:mobile_programming/profile/profile_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 int _n = 0;
@@ -151,6 +152,51 @@ void main() {
   });
 
   // ------------------------------------------------------------------
+  group('ChatHistoryStore per account', () {
+    final ChatHistoryStore store = ChatHistoryStore.instance;
+
+    Future<void> signInAs(String email) async {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(ProfileStore.storageKey,
+          '{"name":"Test","email":"$email","passwordHash":"x"}');
+      await ProfileStore.instance.load();
+    }
+
+    tearDown(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await ProfileStore.instance.load();
+    });
+
+    test('another account does not see my chats', () async {
+      await signInAs('a@test.com');
+      await store.save(
+          _session('mine', 'SIM card?', 'Prepaid.', DateTime(2026, 11, 27)));
+      await store.setCurrentId('mine');
+
+      await signInAs('b@test.com');
+      expect(await store.loadAll(), isEmpty);
+      expect(await store.currentId(), isNull);
+
+      await signInAs('a@test.com');
+      expect((await store.loadAll()).single.id, 'mine');
+      expect(await store.currentId(), 'mine');
+    });
+
+    test('chats under the old shared name move to the first account',
+        () async {
+      await store.save(
+          _session('old', 'Bank?', 'Branch.', DateTime(2026, 11, 27)));
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(ChatHistoryStore.sessionsKey,
+          prefs.getString(ChatHistoryStore.sessionsKeyForAccount())!);
+
+      await signInAs('a@test.com');
+      expect((await store.loadAll()).single.id, 'old');
+      expect(prefs.containsKey(ChatHistoryStore.sessionsKey), isFalse);
+    });
+  });
+
+  // ------------------------------------------------------------------
   group('ChatHistoryStore', () {
     final ChatHistoryStore store = ChatHistoryStore.instance;
 
@@ -212,7 +258,9 @@ void main() {
 
     test('damaged storage gives an empty history instead of a crash', () async {
       SharedPreferences.setMockInitialValues(
-          <String, Object>{ChatHistoryStore.sessionsKey: '{not valid json'});
+          <String, Object>{
+            ChatHistoryStore.sessionsKeyForAccount(): '{not valid json'
+          });
       expect(await store.loadAll(), isEmpty);
     });
   });
@@ -313,7 +361,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'bitcoin');
       await tester.pumpAndSettle();
-      expect(find.text('No chats match your search'), findsOneWidget);
+      expect(find.textContaining('No chats match your search'), findsOneWidget);
     });
 
     testWidgets('empty history shows a friendly message',
@@ -322,7 +370,7 @@ void main() {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
-      expect(find.text('No conversations yet'), findsOneWidget);
+      expect(find.textContaining('No conversations yet'), findsOneWidget);
     });
   });
 
@@ -359,7 +407,7 @@ void main() {
       await openChat(tester);
       await ask(tester, 'Where do I get a SIM card?');
 
-      await tester.tap(find.text('New Chat'));
+      await tester.tap(find.textContaining('New Chat'));
       await tester.pumpAndSettle();
       await _settleSaves(tester);
 

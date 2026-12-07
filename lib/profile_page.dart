@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'profile/account_reset.dart';
 import 'profile/profile_form.dart';
 import 'profile/profile_store.dart';
 
@@ -16,6 +17,9 @@ import 'profile/profile_store.dart';
 //
 // Saved on the phone by ProfileStore; passwords only as a hash.
 // Closing with unsaved changes asks first.
+// Changing the email asks first too: the personal data saved for the
+// old email (calendar, journeys, quests, documents, word quiz, Hodu
+// chats) is reset.
 // ================================================================
 
 class ProfilePage extends StatefulWidget {
@@ -47,7 +51,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _saving = false;
 
   bool get _ko => widget.language == AppLanguage.korean;
-  String _t(String en, String ko) => _ko ? ko : en;
+  // English mode: "English · 한국어", Korean mode: Korean only.
+  String _t(String en, String ko) => _ko ? ko : '$en · $ko';
 
   bool get _hasPassword => _store.profile.value.hasPassword;
 
@@ -89,6 +94,15 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
+    final String oldEmail = _store.profile.value.email;
+    final bool resetsData = emailChangeResetsData(oldEmail, _email.text);
+    if (resetsData && !await _confirmEmailChange()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+
     setState(() => _saving = true);
     await _store.save(
       name: _name.text,
@@ -97,6 +111,10 @@ class _ProfilePageState extends State<ProfilePage> {
       // password field was filled in.
       newPassword: _new.text.isEmpty ? null : _new.text,
     );
+    if (resetsData) {
+      await resetDataAfterEmailChange(
+          oldEmail: oldEmail, newEmail: _store.profile.value.email);
+    }
     if (!mounted) {
       return;
     }
@@ -105,6 +123,37 @@ class _ProfilePageState extends State<ProfilePage> {
         ? _t('Profile and password saved', '프로필과 비밀번호를 저장했어요')
         : _t('Profile saved', '프로필을 저장했어요'));
     Navigator.of(context).pop(true);
+  }
+
+  /// "Changing your email resets your saved data. Change it anyway?"
+  Future<bool> _confirmEmailChange() async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: Colors.orange.shade700),
+        title: Text(_t('Change your email?', '이메일을 변경할까요?')),
+        content: Text(_t(
+          'If you change your email, the personal data saved so far '
+              '(calendar plans, saved journeys, quests, documents, word '
+              'quiz results and Hodu chats) will be reset. Change it anyway?',
+          '이메일을 변경하면 지금까지 저장된 개인 데이터(캘린더 일정, 저장한 여정, '
+              '퀘스트, 서류, 단어 퀴즈 기록, 호두 채팅 기록)가 초기화됩니다. '
+              '그래도 바꿀까요?',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(_t('Cancel', '취소')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            child: Text(_t('Change and reset', '변경하고 초기화')),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   void _showSnack(String text) {

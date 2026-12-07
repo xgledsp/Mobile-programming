@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'main_scaffold.dart';
+import 'me_models.dart';
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 
@@ -69,12 +70,12 @@ class _SignupPageState extends State<SignupPage> {
 
     // Name validation.
     if (name.isEmpty) {
-      _showMessage('Please enter your name.');
+      _showMessage(bi('Please enter your name.', '이름을 입력해 주세요.', sep: '\n'));
       return;
     }
 
     if (name.length > 40) {
-      _showMessage('Your name must be 40 characters or fewer.');
+      _showMessage(bi('Your name must be 40 characters or fewer.', '이름은 40자 이하로 입력해 주세요.', sep: '\n'));
       return;
     }
 
@@ -83,27 +84,27 @@ class _SignupPageState extends State<SignupPage> {
     RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
 
     if (!emailPattern.hasMatch(email)) {
-      _showMessage('Please enter a valid email address.');
+      _showMessage(bi('Please enter a valid email address.', '올바른 이메일 주소를 입력해 주세요.', sep: '\n'));
       return;
     }
 
     // Password validation.
     if (password.length < 8) {
       _showMessage(
-        'Your password must contain at least 8 characters.',
+        bi('Your password must contain at least 8 characters.', '비밀번호는 8자 이상이어야 해요.', sep: '\n'),
       );
       return;
     }
 
     if (confirmation != password) {
-      _showMessage('Your passwords do not match.');
+      _showMessage(bi('Your passwords do not match.', '비밀번호가 일치하지 않아요.', sep: '\n'));
       return;
     }
 
     // Terms and conditions.
     if (!_agreed) {
       _showMessage(
-        'Please agree to the Terms of Service and Privacy Policy.',
+        bi('Please agree to the Terms of Service and Privacy Policy.', '이용약관과 개인정보 처리방침에 동의해 주세요.', sep: '\n'),
       );
       return;
     }
@@ -111,7 +112,7 @@ class _SignupPageState extends State<SignupPage> {
     // One local account per device.
     if (_store.hasAccount) {
       _showMessage(
-        'An account already exists on this device. Please log in.',
+        bi('An account already exists on this device. Please log in.', '이 기기에는 이미 계정이 있어요. 로그인해 주세요.', sep: '\n'),
       );
       return;
     }
@@ -129,11 +130,13 @@ class _SignupPageState extends State<SignupPage> {
 
       if (!created) {
         _showMessage(
-          'An account already exists. Please log in.',
+          bi('An account already exists. Please log in.', '이미 계정이 있어요. 로그인해 주세요.', sep: '\n'),
         );
         return;
       }
-            await QuizSession.instance.loadFor(email);
+      await QuizSession.instance.loadFor(email);
+      // Me page data (calendar events, saved journeys) of this account.
+      await loadAccountData();
       if (!mounted) return;
 
       // Account is saved successfully.
@@ -150,7 +153,7 @@ class _SignupPageState extends State<SignupPage> {
     } catch (error) {
       if (mounted) {
         _showMessage(
-          'Could not create your account. Please try again.',
+          bi('Could not create your account. Please try again.', '계정을 만들지 못했어요. 다시 시도해 주세요.', sep: '\n'),
         );
       }
 
@@ -196,9 +199,9 @@ class _SignupPageState extends State<SignupPage> {
             children: [
               const SizedBox(height: 20),
 
-              const Text(
-                'Create your account',
-                style: TextStyle(
+              Text(
+                bi('Create your account', '계정 만들기', sep: '\n'),
+                style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: darkText,
@@ -207,9 +210,9 @@ class _SignupPageState extends State<SignupPage> {
 
               const SizedBox(height: 8),
 
-              const Text(
-                "Let's get you settled in Korea.",
-                style: TextStyle(
+              Text(
+                bi("Let's get you settled in Korea.", '한국 생활 정착을 도와드릴게요.', sep: '\n'),
+                style: const TextStyle(
                   fontSize: 14,
                   color: lightText,
                 ),
@@ -218,8 +221,8 @@ class _SignupPageState extends State<SignupPage> {
               const SizedBox(height: 30),
 
               _buildTextField(
-                'Your name',
-                'Sarah Chen',
+                bi('Your name', '이름'),
+                langOnly('Sarah Chen', '홍길동'),
                 controller: _nameController,
                 keyboard: TextInputType.name,
               ),
@@ -227,7 +230,7 @@ class _SignupPageState extends State<SignupPage> {
               const SizedBox(height: 16),
 
               _buildTextField(
-                'Email address',
+                bi('Email address', '이메일 주소'),
                 'you@example.com',
                 controller: _emailController,
                 keyboard: TextInputType.emailAddress,
@@ -236,8 +239,8 @@ class _SignupPageState extends State<SignupPage> {
               const SizedBox(height: 16),
 
               _buildTextField(
-                'Password',
-                'Create a password',
+                bi('Password', '비밀번호'),
+                bi('Create a password', '비밀번호를 만들어 주세요'),
                 controller: _passwordController,
                 isPassword: true,
                 visible: _showPassword,
@@ -251,8 +254,8 @@ class _SignupPageState extends State<SignupPage> {
               const SizedBox(height: 16),
 
               _buildTextField(
-                'Confirm password',
-                'Re-enter your password',
+                bi('Confirm password', '비밀번호 확인'),
+                bi('Re-enter your password', '비밀번호를 다시 입력하세요'),
                 controller: _confirmController,
                 isPassword: true,
                 visible: _showConfirmPassword,
@@ -280,10 +283,10 @@ class _SignupPageState extends State<SignupPage> {
                     activeColor: primaryBlue,
                   ),
 
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'I agree to the Terms of Service and Privacy Policy',
-                      style: TextStyle(
+                      bi('I agree to the Terms of Service and Privacy Policy', '이용약관 및 개인정보 처리방침에 동의합니다', sep: '\n'),
+                      style: const TextStyle(
                         fontSize: 12,
                         color: lightText,
                       ),
@@ -324,9 +327,9 @@ class _SignupPageState extends State<SignupPage> {
                       color: Colors.white,
                     ),
                   )
-                      : const Text(
-                    'Create account',
-                    style: TextStyle(
+                      : Text(
+                    bi('Create account', '계정 만들기'),
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -340,17 +343,17 @@ class _SignupPageState extends State<SignupPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      'Already have an account? ',
-                      style: TextStyle(color: lightText),
+                    Text(
+                      '${bi('Already have an account?', '이미 계정이 있나요?', sep: ' ')} ',
+                      style: const TextStyle(color: lightText),
                     ),
 
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
 
-                      child: const Text(
-                        'Log In',
-                        style: TextStyle(
+                      child: Text(
+                        bi('Log In', '로그인'),
+                        style: const TextStyle(
                           color: primaryBlue,
                           fontWeight: FontWeight.bold,
                         ),

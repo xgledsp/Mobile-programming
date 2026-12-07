@@ -33,22 +33,25 @@ extension QuestDocumentCategoryLabel on QuestDocumentCategory {
   String get label {
     switch (this) {
       case QuestDocumentCategory.academicCalendar:
-        return 'Academic calendar';
+        return bi('Academic calendar', '학사 일정');
       case QuestDocumentCategory.announcements:
-        return 'Announcements';
+        return bi('Announcements', '공지사항');
       case QuestDocumentCategory.guidelines:
-        return 'Guidelines';
+        return bi('Guidelines', '생활 안내');
     }
   }
 
   String get description {
     switch (this) {
       case QuestDocumentCategory.academicCalendar:
-        return 'Course registration, exams and semester dates';
+        return bi('Course registration, exams and semester dates',
+            '수강신청, 시험, 학기 일정', sep: '\n');
       case QuestDocumentCategory.announcements:
-        return 'Important notices and updates from your host school';
+        return bi('Important notices and updates from your host school',
+            '학교의 중요한 공지와 소식', sep: '\n');
       case QuestDocumentCategory.guidelines:
-        return 'Orientation, dorms and daily life guides';
+        return bi('Orientation, dorms and daily life guides',
+            '오리엔테이션, 기숙사, 생활 안내', sep: '\n');
     }
   }
 
@@ -120,16 +123,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
   bool _saving = false;
   String? _error;
 
-  String get _accountId {
-    final String email =
-    ProfileStore.instance.profile.value.email.trim().toLowerCase();
-
-    if (email.isEmpty) return 'local_guest';
-
-    return email.codeUnits
-        .map((int unit) => unit.toRadixString(16))
-        .join('_');
-  }
+  String get _accountId => ProfileStore.instance.accountStorageId;
 
   String get _metadataKey => 'quest_documents_v1_$_accountId';
 
@@ -180,7 +174,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
 
       _returnDate = settings.departureDate;
     } catch (error) {
-      _error = 'Could not load saved documents: $error';
+      _error = '${bi('Could not load saved documents', '저장된 서류를 불러오지 못했어요')}: $error';
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -206,7 +200,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
       initialDate: _returnDate ?? today.add(const Duration(days: 90)),
       firstDate: today,
       lastDate: DateTime(today.year + 3, today.month, today.day),
-      helpText: 'Required return date',
+      helpText: bi('Required return date', '귀국 날짜'),
     );
 
     if (selected == null) return;
@@ -226,6 +220,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
   }
 
   String _formatDate(DateTime date) {
+    if (isKoreanMode) return '${date.year}년 ${date.month}월 ${date.day}일';
     return '${date.day.toString().padLeft(2, '0')} '
         '${_month(date.month)} ${date.year}';
   }
@@ -275,7 +270,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
 
       if (path == null) {
         setState(() {
-          _error = 'This file provider did not provide a local file path.';
+          _error = bi('This file provider did not provide a local file path.', '이 파일의 경로를 가져올 수 없어요.', sep: '\n');
         });
         return;
       }
@@ -283,19 +278,19 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
       final File source = File(path);
 
       if (!await source.exists()) {
-        setState(() => _error = 'Selected file could not be accessed.');
+        setState(() => _error = bi('Selected file could not be accessed.', '선택한 파일을 열 수 없어요.', sep: '\n'));
         return;
       }
 
       final int size = await source.length();
 
       if (size <= 0) {
-        setState(() => _error = 'The selected file is empty.');
+        setState(() => _error = bi('The selected file is empty.', '선택한 파일이 비어 있어요.', sep: '\n'));
         return;
       }
 
       if (size > maxBytes) {
-        setState(() => _error = 'Maximum file size is 20 MB.');
+        setState(() => _error = bi('Maximum file size is 20 MB.', '파일은 최대 20MB까지 올릴 수 있어요.', sep: '\n'));
         return;
       }
 
@@ -303,7 +298,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
           picked.extension?.toLowerCase() ?? '';
 
       if (!['pdf', 'jpg', 'jpeg', 'png'].contains(extension)) {
-        setState(() => _error = 'Only PDF, JPG and PNG are supported.');
+        setState(() => _error = bi('Only PDF, JPG and PNG are supported.', 'PDF, JPG, PNG 파일만 올릴 수 있어요.', sep: '\n'));
         return;
       }
 
@@ -333,7 +328,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
       await _persist();
     } catch (error) {
       if (mounted) {
-        setState(() => _error = 'Could not attach file: $error');
+        setState(() => _error = '${bi('Could not attach file', '파일을 첨부하지 못했어요')}: $error');
       }
     }
   }
@@ -353,13 +348,13 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
 
       await _persist();
     } catch (error) {
-      setState(() => _error = 'Could not remove attachment: $error');
+      setState(() => _error = '${bi('Could not remove attachment', '첨부 파일을 지우지 못했어요')}: $error');
     }
   }
 
   Future<void> _save() async {
     if (_returnDate == null) {
-      setState(() => _error = 'Please select your return date.');
+      setState(() => _error = bi('Please select your return date.', '귀국 날짜를 선택해 주세요.', sep: '\n'));
       return;
     }
 
@@ -388,12 +383,12 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Documents and return date saved.')),
+        SnackBar(content: Text(bi('Documents and return date saved.', '서류와 귀국 날짜를 저장했어요.', sep: '\n'))),
       );
 
       Navigator.of(context).pop(true);
     } catch (error) {
-      setState(() => _error = 'Save failed: $error');
+      setState(() => _error = '${bi('Save failed', '저장하지 못했어요')}: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -450,7 +445,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Attach file',
+                  tooltip: bi('Attach file', '파일 첨부'),
                   onPressed: () => _addFile(category),
                   icon: const Icon(
                     Icons.add_circle,
@@ -474,7 +469,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                 ),
                 subtitle: Text(_formatSize(document.sizeBytes)),
                 trailing: IconButton(
-                  tooltip: 'Remove attachment',
+                  tooltip: bi('Remove attachment', '첨부 삭제'),
                   icon: const Icon(Icons.close),
                   onPressed: () => _removeFile(document),
                 ),
@@ -492,9 +487,9 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
       appBar: AppBar(
         backgroundColor: bgColor,
         elevation: 0,
-        title: const Text(
-          'Input your documents',
-          style: TextStyle(
+        title: Text(
+          bi('Input your documents', '서류 입력하기'),
+          style: const TextStyle(
             color: darkText,
             fontWeight: FontWeight.bold,
           ),
@@ -506,20 +501,24 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Keep your return date and school documents in one place.',
-              style: TextStyle(color: lightText),
+            Text(
+              bi('Keep your return date and school documents in one place.',
+                  '귀국 날짜와 학교 서류를 한곳에 모아 두세요.',
+                  sep: '\n'),
+              style: const TextStyle(color: lightText),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'You can prepare for the rest of the semester step by step.',
-              style: TextStyle(color: lightText),
+            Text(
+              bi('You can prepare for the rest of the semester step by step.',
+                  '남은 학기를 차근차근 준비할 수 있어요.',
+                  sep: '\n'),
+              style: const TextStyle(color: lightText),
             ),
             const SizedBox(height: 20),
 
-            const Text(
-              'Return date *',
-              style: TextStyle(
+            Text(
+              '${bi('Return date', '귀국 날짜')} *',
+              style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: darkText,
               ),
@@ -539,7 +538,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                 ),
                 title: Text(
                   _returnDate == null
-                      ? 'Select return date'
+                      ? bi('Select return date', '귀국 날짜 선택')
                       : _formatDate(_returnDate!),
                 ),
                 trailing: const Icon(Icons.expand_more),
@@ -558,9 +557,9 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '✈ Return preview',
-                      style: TextStyle(color: Colors.white),
+                    Text(
+                      '✈ ${bi('Return preview', '귀국 미리보기')}',
+                      style: const TextStyle(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -573,8 +572,9 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                     ),
                     Text(
                       _daysUntilReturn >= 0
-                          ? '${_daysUntilReturn} days until return'
-                          : 'Return date has passed',
+                          ? bi('$_daysUntilReturn days until return',
+                              '귀국까지 $_daysUntilReturn일')
+                          : bi('Return date has passed', '귀국 날짜가 지났어요'),
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ],
@@ -582,16 +582,16 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
               ),
 
             const SizedBox(height: 24),
-            const Text(
-              'School documents (optional)',
-              style: TextStyle(
+            Text(
+              bi('School documents (optional)', '학교 서류 (선택)'),
+              style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: darkText,
               ),
             ),
-            const Text(
-              'Add files from your host school.',
-              style: TextStyle(color: lightText),
+            Text(
+              bi('Add files from your host school.', '학교에서 받은 파일을 추가하세요.', sep: '\n'),
+              style: const TextStyle(color: lightText),
             ),
             const SizedBox(height: 12),
 
@@ -606,9 +606,9 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
             ),
 
             const SizedBox(height: 8),
-            const Text(
-              'PDF, JPG, PNG · Up to 20 MB per file',
-              style: TextStyle(
+            Text(
+              bi('PDF, JPG, PNG · Up to 20 MB per file', '파일당 최대 20MB', sep: ' · '),
+              style: const TextStyle(
                 fontSize: 12,
                 color: lightText,
               ),
@@ -636,7 +636,7 @@ class _QuestDocumentsPageState extends State<QuestDocumentsPage> {
                   ),
                 )
                     : const Icon(Icons.check),
-                label: Text(_saving ? 'Saving…' : 'Save'),
+                label: Text(_saving ? bi('Saving…', '저장 중…') : bi('Save', '저장')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryBlue,
                   foregroundColor: Colors.white,

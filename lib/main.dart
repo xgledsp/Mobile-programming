@@ -17,11 +17,8 @@ Future<void> main() async {
   // Load identity first because account-scoped stores use the profile email.
   await ProfileStore.instance.load();
 
-  // Load local calendar data.
-  await eventStore.load();
-
-  // Load this profile's saved journey archive.
-  await loadSavedJourneys();
+  // Load this profile's calendar events and saved journey archive.
+  await loadAccountData();
 
   runApp(const SouthKoreaApp());
 }

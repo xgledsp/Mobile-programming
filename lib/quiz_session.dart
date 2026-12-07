@@ -3,11 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'profile/profile_store.dart';
 import 'word_data.dart';
 
 /// Word quiz results shared between the quiz screen, review screen and Me tab.
-/// Results are saved on the device per account (email), so they are still
+/// Results are saved on the device per account, so they are still
 /// there after the app is restarted and the user logs in again.
+/// The storage name uses [accountStorageIdFor] like the other stores:
+/// 'quiz_history_v1_61_62_40_63' (old versions used the plain email).
 class QuizSession extends ChangeNotifier {
   QuizSession._();
 
@@ -20,7 +23,10 @@ class QuizSession extends ChangeNotifier {
   /// Finished words in the order they were played (oldest first).
   final List<ReviewEntry> history = [];
 
-  String _key(String email) => '$_keyPrefix$email';
+  String _key(String email) => '$_keyPrefix${accountStorageIdFor(email)}';
+
+  /// Old storage name (plain email), moved once to the new name in [loadFor].
+  String _legacyKey(String email) => '$_keyPrefix$email';
 
   /// Call right after login / signup. Loads this account's saved results.
   Future<void> loadFor(String email) async {
@@ -29,7 +35,16 @@ class QuizSession extends ChangeNotifier {
 
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? raw = prefs.getString(_key(_email!));
+      final String key = _key(_email!);
+      final String legacy = _legacyKey(_email!);
+      if (legacy != key && prefs.containsKey(legacy)) {
+        final String? old = prefs.getString(legacy);
+        if (!prefs.containsKey(key) && old != null) {
+          await prefs.setString(key, old);
+        }
+        await prefs.remove(legacy);
+      }
+      final String? raw = prefs.getString(key);
 
       if (raw != null) {
         final List<dynamic> list = jsonDecode(raw) as List<dynamic>;

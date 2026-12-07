@@ -173,7 +173,7 @@ void main() {
     });
 
     test('name is required and limited', () {
-      expect(check(name: '   ').name, 'Please enter your name');
+      expect(check(name: '   ').name, startsWith('Please enter your name'));
       expect(check(name: 'a' * 41).name, contains('40'));
     });
 
@@ -202,7 +202,7 @@ void main() {
                   newPw: 'longpassword',
                   confirm: 'longpasswort')
               .confirmPassword,
-          "The new passwords don't match");
+          startsWith("The new passwords don't match"));
     });
 
     test('changing the password needs the right current password', () {
@@ -212,7 +212,7 @@ void main() {
       expect(
           check(current: 'nope', newPw: 'longpassword', confirm: 'longpassword')
               .currentPassword,
-          'The current password is not correct');
+          startsWith('The current password is not correct'));
       expect(
           check(
                   current: 'oldpassword',
@@ -235,7 +235,7 @@ void main() {
     test('typing only the current password asks for a new one (never ignored)', () {
       final ProfileFormErrors e = check(current: 'oldpassword');
       expect(e.isEmpty, isFalse);
-      expect(e.newPassword, 'Enter a new password, or clear the current password field');
+      expect(e.newPassword, startsWith('Enter a new password, or clear the current password field'));
     });
 
     test('typing only the confirm field also asks for the new password', () {
@@ -252,7 +252,7 @@ void main() {
     Future<bool?> openPage(WidgetTester tester,
         {AppLanguage language = AppLanguage.english}) async {
       bool? result = false;
-      tester.view.physicalSize = const Size(1290, 2796);
+      tester.view.physicalSize = const Size(1290, 5400); // tall enough for bilingual labels
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       // A Scaffold underneath, like the Me page, to show "Profile saved".
@@ -278,14 +278,14 @@ void main() {
 
     Finder field(String label) => find.descendant(
           of: find
-              .ancestor(of: find.text(label), matching: find.byType(Column))
+              .ancestor(of: find.textContaining(label), matching: find.byType(Column))
               .first,
           matching: find.byType(TextField),
         );
 
     Future<void> save(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Save changes'));
-      await tester.tap(find.text('Save changes'));
+      await tester.ensureVisible(find.textContaining('Save changes'));
+      await tester.tap(find.textContaining('Save changes'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
@@ -296,15 +296,15 @@ void main() {
       await _resetProfile(const UserProfile(
           name: 'Sarah Chen', email: 'sarah.chen@example.com'));
       await openPage(tester);
-      expect(find.text('Edit your profile'), findsOneWidget);
+      expect(find.textContaining('Edit your profile'), findsOneWidget);
       expect(
-          find.text('Keep your account details up to date.'), findsOneWidget);
+          find.textContaining('Keep your account details up to date.'), findsOneWidget);
       expect(find.text('Sarah Chen'), findsOneWidget);
       expect(find.text('sarah.chen@example.com'), findsOneWidget);
-      expect(find.text('Confirm new password'), findsOneWidget);
+      expect(find.textContaining('Confirm new password'), findsOneWidget);
       expect(find.textContaining('Leave the new password fields blank'),
           findsOneWidget);
-      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.textContaining('Cancel'), findsOneWidget);
     });
 
     testWidgets('saving a new name stores it and closes the page',
@@ -315,7 +315,7 @@ void main() {
       await save(tester);
 
       expect(find.byType(ProfilePage), findsNothing);
-      expect(find.text('Profile saved'), findsOneWidget);
+      expect(find.textContaining('Profile saved'), findsOneWidget);
       expect(ProfileStore.instance.profile.value.name, 'Nikola Momchilov');
     });
 
@@ -327,9 +327,9 @@ void main() {
       await save(tester);
 
       expect(find.byType(ProfilePage), findsOneWidget);
-      expect(find.text('Please enter your name'), findsOneWidget);
+      expect(find.textContaining('Please enter your name'), findsOneWidget);
       expect(
-          find.text('This email address does not look right'), findsOneWidget);
+          find.textContaining('This email address does not look right'), findsOneWidget);
       expect(ProfileStore.instance.profile.value.name, '');
     });
 
@@ -343,12 +343,12 @@ void main() {
       await tester.enterText(field('New password'), 'newpassword1');
       await tester.enterText(field('Confirm new password'), 'newpassword1');
       await save(tester);
-      expect(find.text('The current password is not correct'), findsOneWidget);
+      expect(find.textContaining('The current password is not correct'), findsOneWidget);
       expect(ProfileStore.instance.checkPassword('oldpassword'), isTrue);
 
       await tester.enterText(field('Current password'), 'oldpassword');
       await save(tester);
-      expect(find.text('Profile and password saved'), findsOneWidget);
+      expect(find.textContaining('Profile and password saved'), findsOneWidget);
       expect(ProfileStore.instance.checkPassword('newpassword1'), isTrue);
     });
 
@@ -360,7 +360,7 @@ void main() {
       await save(tester);
 
       expect(find.byType(ProfilePage), findsOneWidget);
-      expect(find.text('Enter a new password, or clear the current password field'), findsOneWidget);
+      expect(find.textContaining('Enter a new password, or clear the current password field'), findsOneWidget);
       expect(find.textContaining('saved'), findsNothing);
       expect(ProfileStore.instance.checkPassword('oldpassword'), isTrue);
     });
@@ -369,7 +369,7 @@ void main() {
       await ProfileStore.instance.save(name: 'Sarah', email: 's@ex.com');
       await openPage(tester);
       await save(tester);
-      expect(find.text('No changes to save'), findsOneWidget);
+      expect(find.textContaining('No changes to save'), findsOneWidget);
       expect(find.byType(ProfilePage), findsOneWidget);
     });
 
@@ -379,7 +379,7 @@ void main() {
       final TextField current =
           tester.widget<TextField>(field('Current password'));
       expect(current.enabled, isFalse);
-      expect(find.text('No password set yet'), findsOneWidget);
+      expect(find.textContaining('No password set yet'), findsOneWidget);
     });
 
     testWidgets('the eye button shows and hides the password',
@@ -387,7 +387,7 @@ void main() {
       await openPage(tester);
       expect(
           tester.widget<TextField>(field('New password')).obscureText, isTrue);
-      await tester.tap(find.byTooltip('Show password').first);
+      await tester.tap(find.byTooltip('Show password · 비밀번호 보기').first);
       await tester.pump();
       expect(
           tester.widget<TextField>(field('New password')).obscureText, isFalse);
@@ -397,18 +397,18 @@ void main() {
         (WidgetTester tester) async {
       await openPage(tester);
       await tester.enterText(field('Your name'), 'Changed');
-      await tester.ensureVisible(find.text('Cancel'));
-      await tester.tap(find.text('Cancel'));
+      await tester.ensureVisible(find.textContaining('Cancel'));
+      await tester.tap(find.textContaining('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Discard changes?'), findsOneWidget);
-      await tester.tap(find.text('Keep editing'));
+      expect(find.textContaining('Discard changes?'), findsOneWidget);
+      await tester.tap(find.textContaining('Keep editing'));
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.textContaining('Cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Discard'));
+      await tester.tap(find.textContaining('Discard ·'));
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsNothing);
       expect(ProfileStore.instance.profile.value.name, '');
@@ -417,9 +417,65 @@ void main() {
     testWidgets('cancel without changes closes at once',
         (WidgetTester tester) async {
       await openPage(tester);
-      await tester.ensureVisible(find.text('Cancel'));
-      await tester.tap(find.text('Cancel'));
+      await tester.ensureVisible(find.textContaining('Cancel'));
+      await tester.tap(find.textContaining('Cancel'));
       await tester.pumpAndSettle();
+      expect(find.byType(ProfilePage), findsNothing);
+    });
+
+    testWidgets('changing the email asks first; Cancel keeps the old email',
+        (WidgetTester tester) async {
+      await _resetProfile(
+          const UserProfile(name: 'Sarah', email: 'sarah@example.com'));
+      await openPage(tester);
+      await tester.enterText(field('Email address'), 'new@example.com');
+      await save(tester);
+
+      expect(find.textContaining('Change your email?'), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.textContaining('Cancel')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(ProfileStore.instance.profile.value.email, 'sarah@example.com');
+    });
+
+    testWidgets('confirming the email change saves it and resets the data',
+        (WidgetTester tester) async {
+      await _resetProfile(
+          const UserProfile(name: 'Sarah', email: 'sarah@example.com'));
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String oldKey =
+          'me_calendar_events_v1_${accountStorageIdFor('sarah@example.com')}';
+      await prefs.setString(oldKey, '[]');
+
+      await openPage(tester);
+      await tester.enterText(field('Email address'), 'new@example.com');
+      await save(tester);
+      await tester.tap(find.textContaining('Change and reset'));
+      // The reset touches the file system (real async work), so let it run.
+      for (int i = 0; i < 5; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfilePage), findsNothing);
+      expect(ProfileStore.instance.profile.value.email, 'new@example.com');
+      expect(prefs.containsKey(oldKey), isFalse);
+    });
+
+    testWidgets('changing only the name does not ask about the email',
+        (WidgetTester tester) async {
+      await _resetProfile(
+          const UserProfile(name: 'Sarah', email: 'sarah@example.com'));
+      await openPage(tester);
+      await tester.enterText(field('Your name'), 'Sarah Chen');
+      await tester.enterText(field('Email address'), 'SARAH@example.com');
+      await save(tester);
+
+      expect(find.textContaining('Change your email?'), findsNothing);
       expect(find.byType(ProfilePage), findsNothing);
     });
 
