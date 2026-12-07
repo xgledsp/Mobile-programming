@@ -122,10 +122,10 @@ class _QuestsPageState extends State<QuestsPage> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Quests',
-                        style: TextStyle(
+                        langOnly('Quests', '퀘스트'),
+                        style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             color: darkText),
@@ -134,9 +134,9 @@ class _QuestsPageState extends State<QuestsPage> {
                     ElevatedButton.icon(
                       onPressed: _openDocuments,
                       icon: const Icon(Icons.upload_file_outlined, size: 18),
-                      label: const Text(
-                        'Input your documents',
-                        style: TextStyle(fontSize: 12),
+                      label: Text(
+                        bi('Input your documents', '서류 입력하기', sep: '\n'),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
@@ -149,9 +149,10 @@ class _QuestsPageState extends State<QuestsPage> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  '입국부터 귀국까지 · Your semester, step by step',
-                  style: TextStyle(fontSize: 13, color: lightText),
+                Text(
+                  langOnly('입국부터 귀국까지 · Your semester, step by step',
+                      '입국부터 귀국까지, 학기를 단계별로'),
+                  style: const TextStyle(fontSize: 13, color: lightText),
                 ),
                 const SizedBox(height: 16),
                 _buildTabToggle(),
@@ -260,7 +261,9 @@ class _QuestsPageState extends State<QuestsPage> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        '$done / ${quests.length} done',
+        isKoreanMode
+            ? '$done / ${quests.length} 완료'
+            : '$done / ${quests.length} done · 완료',
         style: const TextStyle(
             fontSize: 12, fontWeight: FontWeight.bold, color: primaryBlue),
       ),
@@ -334,7 +337,7 @@ class _QuestsPageState extends State<QuestsPage> {
             children: [
               Expanded(
                 child: Text(
-                  title,
+                  langOnly(title, titleKo),
                   style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -344,15 +347,16 @@ class _QuestsPageState extends State<QuestsPage> {
               _buildDoneBadge(quests),
             ],
           ),
-          Text(
-            titleKo,
-            style: const TextStyle(fontSize: 13, color: Colors.white70),
-          ),
+          if (!isKoreanMode)
+            Text(
+              titleKo,
+              style: const TextStyle(fontSize: 13, color: Colors.white70),
+            ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _openTripSettings,
             icon: const Icon(Icons.settings_outlined, size: 18),
-            label: const Text('Set up my stay'),
+            label: Text(bi('Set up my stay', '체류 정보 설정')),
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white,
               side: const BorderSide(color: Colors.white),
@@ -376,9 +380,13 @@ class _QuestsPageState extends State<QuestsPage> {
       );
     }
     return _buildSummaryCard(
-      label: 'RETURN IN | 귀국까지',
-      bigText: days > 0 ? 'D-$days' : (days == 0 ? 'D-Day' : 'Back home'),
-      dateText: '${_formatDate(departure)}, ${departure.year}',
+      label: langOnly('RETURN IN | 귀국까지', '귀국까지'),
+      bigText: days > 0
+          ? 'D-$days'
+          : (days == 0 ? 'D-Day' : bi('Back home', '귀국 완료')),
+      dateText: isKoreanMode
+          ? '${departure.year}년 ${departure.month}월 ${departure.day}일'
+          : '${_formatDate(departure)}, ${departure.year}',
       quests: _returnQuests,
     );
   }
@@ -401,10 +409,15 @@ class _QuestsPageState extends State<QuestsPage> {
     final bool arrived = days >= 0;
 
     return _buildSummaryCard(
-      label: arrived ? 'IN KOREA | 한국에서' : 'ARRIVING IN | 입국까지',
-      bigText: arrived ? 'Day ${days + 1}' : 'D$days',
-      dateText:
-          '${arrived ? 'Arrived' : 'Arriving'} ${_formatDate(arrival)}, ${arrival.year}',
+      label: arrived
+          ? langOnly('IN KOREA | 한국에서', '한국에서')
+          : langOnly('ARRIVING IN | 입국까지', '입국까지'),
+      bigText: arrived
+          ? (isKoreanMode ? '${days + 1}일째' : 'Day ${days + 1}')
+          : 'D$days',
+      dateText: isKoreanMode
+          ? '${arrival.year}년 ${arrival.month}월 ${arrival.day}일 ${arrived ? '입국' : '입국 예정'}'
+          : '${arrived ? 'Arrived' : 'Arriving'} ${_formatDate(arrival)}, ${arrival.year}',
       quests: _quests,
     );
   }
@@ -432,24 +445,26 @@ class _QuestsPageState extends State<QuestsPage> {
                 const Icon(Icons.flag_outlined, color: primaryBlue, size: 28),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Your first quest awaits',
+          Text(
+            langOnly('Your first quest awaits', '아직 만든 퀘스트가 없어요'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
                 fontSize: 22, fontWeight: FontWeight.w800, color: darkText),
           ),
           const SizedBox(height: 4),
+          if (!isKoreanMode)
           const Text(
             '아직 만든 퀘스트가 없어요',
             style: TextStyle(
                 fontSize: 14, fontWeight: FontWeight.bold, color: darkText),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Choose what you want to do first in Korea.\n'
-            '한국에서 시작할 나만의 목표를 정해보세요.',
+          Text(
+            bi('Choose what you want to do first in Korea.',
+                '한국에서 시작할 나만의 목표를 정해보세요.',
+                sep: '\n'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, height: 1.4, color: lightText),
+            style: const TextStyle(fontSize: 13, height: 1.4, color: lightText),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -458,9 +473,9 @@ class _QuestsPageState extends State<QuestsPage> {
             child: ElevatedButton.icon(
               onPressed: _openCreateQuest,
               icon: const Icon(Icons.add),
-              label: const Text(
-                'Create a quest · 퀘스트 만들기',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              label: Text(
+                bi('Create a quest', '퀘스트 만들기'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryBlue,
@@ -534,24 +549,26 @@ class _QuestsPageState extends State<QuestsPage> {
                 color: primaryBlue, size: 28),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Plan your way home',
+          Text(
+            langOnly('Plan your way home', '아직 만든 귀국 퀘스트가 없어요'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
                 fontSize: 22, fontWeight: FontWeight.w800, color: darkText),
           ),
           const SizedBox(height: 4),
+          if (!isKoreanMode)
           const Text(
             '아직 만든 귀국 퀘스트가 없어요',
             style: TextStyle(
                 fontSize: 14, fontWeight: FontWeight.bold, color: darkText),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Sort tasks by when to do them, so nothing gets left behind.\n'
-            '시기별로 나눠 두면 빠뜨리는 것 없이 꼼꼼하게 챙길 수 있어요.',
+          Text(
+            bi('Sort tasks by when to do them, so nothing gets left behind.',
+                '시기별로 나눠 두면 빠뜨리는 것 없이 꼼꼼하게 챙길 수 있어요.',
+                sep: '\n'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, height: 1.4, color: lightText),
+            style: const TextStyle(fontSize: 13, height: 1.4, color: lightText),
           ),
           const SizedBox(height: 16),
           // Small preview of the three time groups.
@@ -581,9 +598,9 @@ class _QuestsPageState extends State<QuestsPage> {
             child: ElevatedButton.icon(
               onPressed: () => _openCreateReturnQuest(),
               icon: const Icon(Icons.add),
-              label: const Text(
-                'Create a return quest · 퀘스트 만들기',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              label: Text(
+                bi('Create a return quest', '귀국 퀘스트 만들기'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryBlue,
@@ -652,16 +669,16 @@ class _QuestsPageState extends State<QuestsPage> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Recommended quests · 추천으로 시작하기',
-                style: TextStyle(
+                bi('Recommended quests', '추천으로 시작하기'),
+                style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.bold, color: darkText),
               ),
             ),
             IconButton(
-              tooltip:
-                  'Hide recommendations', // Shown when the mouse is over it
+              tooltip: bi('Hide recommendations',
+                  '추천 숨기기'), // Shown when the mouse is over it
               icon: const Icon(Icons.close, size: 18, color: lightText),
               onPressed: onHide,
             ),
@@ -697,16 +714,17 @@ class _QuestsPageState extends State<QuestsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  quest.title,
+                  quest.displayTitle,
                   style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: darkText),
                 ),
-                Text(
-                  quest.titleKo,
-                  style: const TextStyle(fontSize: 12, color: lightText),
-                ),
+                if (quest.displaySubtitle != null)
+                  Text(
+                    quest.displaySubtitle!,
+                    style: const TextStyle(fontSize: 12, color: lightText),
+                  ),
               ],
             ),
           ),
@@ -727,7 +745,7 @@ class _QuestsPageState extends State<QuestsPage> {
               ),
             ),
           IconButton(
-            tooltip: 'Add to my quests',
+            tooltip: bi('Add to my quests', '내 퀘스트에 추가'),
             icon: const Icon(Icons.add_circle, color: primaryBlue),
             onPressed: () => onAdd(quest),
           ),
@@ -753,11 +771,12 @@ class _QuestsPageState extends State<QuestsPage> {
         children: [
           const Text('🎉', style: TextStyle(fontSize: 36)),
           const SizedBox(height: 8),
-          const Text(
-            'All arrival quests done!',
-            style: TextStyle(
+          Text(
+            langOnly('All arrival quests done!', '입국 퀘스트를 모두 끝냈어요'),
+            style: const TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
           ),
+          if (!isKoreanMode)
           const Text(
             '입국 퀘스트를 모두 끝냈어요',
             style: TextStyle(fontSize: 13, color: lightText),
@@ -766,7 +785,7 @@ class _QuestsPageState extends State<QuestsPage> {
           ElevatedButton.icon(
             onPressed: _openCreateQuest,
             icon: const Icon(Icons.add),
-            label: const Text('Go create more quests'),
+            label: Text(bi('Go create more quests', '퀘스트 더 만들기')),
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryBlue,
               foregroundColor: Colors.white,
@@ -794,25 +813,28 @@ class _QuestsPageState extends State<QuestsPage> {
         children: [
           const Text('🎉', style: TextStyle(fontSize: 36)),
           const SizedBox(height: 8),
-          const Text(
-            'All caught up!',
-            style: TextStyle(
+          Text(
+            langOnly('All caught up!', '지금까지 적은 귀국 퀘스트를 모두 끝냈어요'),
+            style: const TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
           ),
+          if (!isKoreanMode)
           const Text(
             '지금까지 적은 귀국 퀘스트를 모두 끝냈어요',
             style: TextStyle(fontSize: 13, color: lightText),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Anything else to prepare before you go?',
-            style: TextStyle(fontSize: 13, color: lightText),
+          Text(
+            bi('Anything else to prepare before you go?',
+                '떠나기 전에 더 준비할 것이 있나요?',
+                sep: '\n'),
+            style: const TextStyle(fontSize: 13, color: lightText),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: () => _openCreateQuest(),
             icon: const Icon(Icons.add),
-            label: const Text('Add another quest'),
+            label: Text(bi('Add another quest', '퀘스트 추가하기')),
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryBlue,
               foregroundColor: Colors.white,
@@ -843,10 +865,13 @@ class _QuestsPageState extends State<QuestsPage> {
           const Text('✈️', style: TextStyle(fontSize: 36)),
           const SizedBox(height: 8),
           Text(
-            days == 0 ? "Today's the day!" : 'Your journey is complete',
+            days == 0
+                ? langOnly("Today's the day!", '오늘은 귀국하는 날이에요')
+                : langOnly('Your journey is complete', '한국에서의 여정이 끝났어요'),
             style: const TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
           ),
+          if (!isKoreanMode)
           Text(
             days == 0 ? '오늘은 귀국하는 날이에요' : '한국에서의 여정이 끝났어요',
             style: const TextStyle(fontSize: 13, color: lightText),
@@ -854,7 +879,9 @@ class _QuestsPageState extends State<QuestsPage> {
           if (left > 0) ...[
             const SizedBox(height: 4),
             Text(
-              '$left ${left == 1 ? 'quest' : 'quests'} left · 남은 퀘스트 $left개',
+              isKoreanMode
+                  ? '남은 퀘스트 $left개'
+                  : '$left ${left == 1 ? 'quest' : 'quests'} left · 남은 퀘스트 $left개',
               style: const TextStyle(
                   fontSize: 12, fontWeight: FontWeight.bold, color: tileOrange),
             ),
@@ -863,7 +890,7 @@ class _QuestsPageState extends State<QuestsPage> {
           ElevatedButton.icon(
             onPressed: _openFarewell,
             icon: const Icon(Icons.flight_takeoff),
-            label: const Text('Say goodbye to Korea'),
+            label: Text(bi('Say goodbye to Korea', '한국과 작별하기')),
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryBlue,
               foregroundColor: Colors.white,
@@ -928,16 +955,18 @@ class _QuestsPageState extends State<QuestsPage> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delete this quest?'),
-        content: Text('"${quest.title}" will be removed from your list.'),
+        title: Text(bi('Delete this quest?', '이 퀘스트를 삭제할까요?', sep: '\n')),
+        content: Text(bi('"${quest.title}" will be removed from your list.',
+            '"${quest.displayTitle}" 퀘스트가 목록에서 삭제돼요.',
+            sep: '\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(bi('Cancel', '취소')),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text(bi('Delete', '삭제'), style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -974,17 +1003,17 @@ class _QuestsPageState extends State<QuestsPage> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'My return quests · 내 귀국 퀘스트',
-                style: TextStyle(
+                bi('My return quests', '내 귀국 퀘스트'),
+                style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.bold, color: darkText),
               ),
             ),
             TextButton.icon(
               onPressed: () => _openCreateReturnQuest(),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('New quest'),
+              label: Text(bi('New quest', '새 퀘스트')),
             ),
           ],
         ),
@@ -1054,15 +1083,15 @@ class _QuestsPageState extends State<QuestsPage> {
             TextButton.icon(
               onPressed: () => _openCreateReturnQuest(phase: phase),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('No quests yet · Add'),
+              label: Text(isKoreanMode ? '퀘스트 없음 · 추가' : 'No quests yet · Add · 추가'),
             ),
           // Every quest here is done and "hide completed" is on.
           if (inGroup.isNotEmpty && visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(left: 4, bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
-                'All done here ✓ · 모두 완료',
-                style: TextStyle(fontSize: 12, color: lightText),
+                isKoreanMode ? '모두 완료 ✓' : 'All done here ✓ · 모두 완료',
+                style: const TextStyle(fontSize: 12, color: lightText),
               ),
             ),
           for (final Quest quest in visible) ...[
@@ -1090,17 +1119,17 @@ class _QuestsPageState extends State<QuestsPage> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'My quests · 내 퀘스트',
-                style: TextStyle(
+                bi('My quests', '내 퀘스트'),
+                style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.bold, color: darkText),
               ),
             ),
             TextButton.icon(
               onPressed: _openCreateQuest,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('New quest'),
+              label: Text(bi('New quest', '새 퀘스트')),
             ),
           ],
         ),
@@ -1150,17 +1179,18 @@ class _QuestsPageState extends State<QuestsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  quest.title,
+                  quest.displayTitle,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: quest.done ? lightText : darkText,
                   ),
                 ),
-                Text(
-                  quest.titleKo,
-                  style: const TextStyle(fontSize: 12, color: lightText),
-                ),
+                if (quest.displaySubtitle != null)
+                  Text(
+                    quest.displaySubtitle!,
+                    style: const TextStyle(fontSize: 12, color: lightText),
+                  ),
               ],
             ),
           ),
@@ -1168,7 +1198,7 @@ class _QuestsPageState extends State<QuestsPage> {
               ? OutlinedButton.icon(
                   onPressed: () => _toggleDone(quest),
                   icon: const Icon(Icons.undo, size: 16),
-                  label: const Text('Undo · 취소'),
+                  label: Text(bi('Undo', '취소')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: lightText,
                     shape: const StadiumBorder(),
@@ -1188,10 +1218,10 @@ class _QuestsPageState extends State<QuestsPage> {
                     visualDensity: VisualDensity.compact,
                     textStyle: const TextStyle(fontSize: 12),
                   ),
-                  child: const Text('Done · 완료'),
+                  child: Text(bi('Done', '완료')),
                 ),
           PopupMenuButton<String>(
-            tooltip: 'More options',
+            tooltip: bi('More options', '더보기'),
             icon: const Icon(Icons.more_vert, color: lightText),
             padding: EdgeInsets.zero, // Less space around the ⋮ icon
             constraints: const BoxConstraints(minWidth: 32),
@@ -1199,9 +1229,9 @@ class _QuestsPageState extends State<QuestsPage> {
               if (value == 'edit') _editQuest(quest);
               if (value == 'delete') _deleteQuest(quest);
             },
-            itemBuilder: (BuildContext context) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit · 수정')),
-              PopupMenuItem(value: 'delete', child: Text('Delete · 삭제')),
+            itemBuilder: (BuildContext context) => [
+              PopupMenuItem(value: 'edit', child: Text(bi('Edit', '수정'))),
+              PopupMenuItem(value: 'delete', child: Text(bi('Delete', '삭제'))),
             ],
           ),
         ],
@@ -1222,7 +1252,7 @@ class _QuestsPageState extends State<QuestsPage> {
           Expanded(
             child: _buildTabButton(
               icon: Icons.flight_land,
-              label: 'Arrival 입국',
+              label: bi('Arrival', '입국', sep: ' '),
               selected: !_showReturn,
               onTap: () => setState(() => _showReturn = false),
             ),
@@ -1230,7 +1260,7 @@ class _QuestsPageState extends State<QuestsPage> {
           Expanded(
             child: _buildTabButton(
               icon: Icons.flight_takeoff,
-              label: 'Return 귀국',
+              label: bi('Return', '귀국', sep: ' '),
               selected: _showReturn,
               onTap: () => setState(() => _showReturn = true),
             ),
@@ -1260,12 +1290,16 @@ class _QuestsPageState extends State<QuestsPage> {
           children: [
             Icon(icon, size: 16, color: selected ? primaryBlue : lightText),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                color: selected ? primaryBlue : lightText,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  color: selected ? primaryBlue : lightText,
+                ),
               ),
             ),
           ],

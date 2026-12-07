@@ -56,7 +56,8 @@ ProfileFormErrors validateProfileForm({
   required bool Function(String) isCurrentPasswordRight,
   bool korean = false,
 }) {
-  String t(String en, String ko) => korean ? ko : en;
+  // English mode: "English · 한국어", Korean mode: Korean only.
+  String t(String en, String ko) => korean ? ko : '$en · $ko';
 
   String? nameError;
   if (name.trim().isEmpty) {

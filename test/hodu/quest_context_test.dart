@@ -218,7 +218,7 @@ void main() {
     testWidgets('banner shows finished quests and the current one', (WidgetTester tester) async {
       await _storeQuests(_arrival());
       await openChat(tester);
-      expect(find.text('Hodu remembers: ✓ 입국 준비 ✓ 휴대폰 개통 — now on 기숙사 입주'), findsOneWidget);
+      expect(find.text('Hodu remembers · 호두가 기억해요: ✓ 입국 준비 ✓ 휴대폰 개통 — now on · 지금: 기숙사 입주'), findsOneWidget);
     });
 
     testWidgets('banner in Korean', (WidgetTester tester) async {
@@ -241,12 +241,12 @@ void main() {
       await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_upward));
       await tester.pumpAndSettle();
 
-      expect(find.text('Open quest: 기숙사 입주'), findsOneWidget);
+      expect(find.text('Open quest · 퀘스트 열기: 기숙사 입주'), findsOneWidget);
 
       String? requested;
       void listener() => requested = QuestFocus.instance.questId;
       QuestFocus.instance.addListener(listener);
-      await tester.tap(find.text('Open quest: 기숙사 입주'));
+      await tester.tap(find.text('Open quest · 퀘스트 열기: 기숙사 입주'));
       await tester.pumpAndSettle();
       QuestFocus.instance.removeListener(listener);
       QuestFocus.instance.handled();

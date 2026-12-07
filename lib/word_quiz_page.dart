@@ -78,7 +78,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
-          solved ? 'Correct! 🎉' : 'Nice try!',
+          solved ? bi('Correct! 🎉', '정답이에요!', sep: '\n') : bi('Nice try!', '아쉬워요!', sep: '\n'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 24,
@@ -108,7 +108,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
+            child: Text(bi('Close', '닫기')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -119,7 +119,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
               backgroundColor: primaryBlue,
               foregroundColor: Colors.white,
             ),
-            child: const Text('New game'),
+            child: Text(bi('New game', '새 게임')),
           ),
         ],
       ),
@@ -159,7 +159,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
       return;
     }
     if (_current.length < _answer.length) {
-      _showMessage('Not enough letters | 글자가 부족해요');
+      _showMessage(bi('Not enough letters', '글자가 부족해요', sep: ' | '));
       return;
     }
 
@@ -260,7 +260,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: bi('Back', '뒤로'),
                           icon: const Icon(
                             Icons.arrow_back_ios_new,
                             size: 20,
@@ -268,10 +268,10 @@ class _WordQuizPageState extends State<WordQuizPage> {
                           ),
                           onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Word Quiz',
-                            style: TextStyle(
+                            bi('Word Quiz', '단어 퀴즈', sep: ' '),
+                            style: const TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.w800,
                               color: darkText,
@@ -279,7 +279,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'How to play',
+                          tooltip: bi('How to play', '게임 방법'),
                           icon:
                               const Icon(Icons.help_outline, color: lightText),
                           onPressed: _openHowToPlay,
@@ -313,22 +313,22 @@ class _WordQuizPageState extends State<WordQuizPage> {
   Widget _buildTitleRow() {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Korean Word Quiz',
-                style: TextStyle(
+                langOnly('Korean Word Quiz', '한국어 단어 퀴즈'),
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: darkText,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                "한국어 단어 퀴즈 · Today's campus word",
-                style: TextStyle(fontSize: 12, color: lightText),
+                langOnly("한국어 단어 퀴즈 · Today's campus word", '오늘의 캠퍼스 단어'),
+                style: const TextStyle(fontSize: 12, color: lightText),
               ),
             ],
           ),
@@ -343,9 +343,9 @@ class _WordQuizPageState extends State<WordQuizPage> {
               borderRadius: BorderRadius.circular(22),
             ),
           ),
-          child: const Text(
-            'Review',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          child: Text(
+            bi('Review', '복습', sep: ' '),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
       ],
@@ -452,8 +452,8 @@ class _WordQuizPageState extends State<WordQuizPage> {
       child: Center(
         child: Text(
           solved
-              ? 'Solved! | 정답!'
-              : 'Answer: ${_word.hangul} | 정답: ${_word.hangul}',
+              ? bi('Solved!', '정답!', sep: ' | ')
+              : bi('Answer: ${_word.hangul}', '정답: ${_word.hangul}', sep: ' | '),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -474,7 +474,7 @@ class _WordQuizPageState extends State<WordQuizPage> {
         onPressed:
             (_status == _QuizStatus.playing && left > 0) ? _openHint : null,
         icon: const Icon(Icons.lightbulb_outline),
-        label: Text('Hint · $left left'),
+        label: Text(isKoreanMode ? '힌트 · $left개 남음' : 'Hint · $left left · 힌트'),
       ),
     );
   }
@@ -485,9 +485,9 @@ class _WordQuizPageState extends State<WordQuizPage> {
       child: ElevatedButton.icon(
         onPressed: _nextWord,
         icon: const Icon(Icons.refresh),
-        label: const Text(
-          'New game',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        label: Text(
+          bi('New game', '새 게임'),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryBlue,
@@ -502,14 +502,15 @@ class _WordQuizPageState extends State<WordQuizPage> {
   }
 
   Widget _buildLegend() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    // Wrap: the bilingual labels can be wider than a small phone.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      runSpacing: 4,
       children: [
-        _legendItem(primaryBlue, 'Right spot'),
-        const SizedBox(width: 16),
-        _legendItem(tileOrange, 'Wrong spot'),
-        const SizedBox(width: 16),
-        _legendItem(tileGray, 'Not in word'),
+        _legendItem(primaryBlue, bi('Right spot', '정확한 자리', sep: '\n')),
+        _legendItem(tileOrange, bi('Wrong spot', '다른 자리', sep: '\n')),
+        _legendItem(tileGray, bi('Not in word', '없는 글자', sep: '\n')),
       ],
     );
   }

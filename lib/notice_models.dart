@@ -1,3 +1,4 @@
+import 'app_theme.dart';
 import 'me_models.dart';
 
 // ================================================================
@@ -48,9 +49,13 @@ const List<String> _months = [
 ];
 const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// "Fri, Nov 20, 2026 · 23:59"
+/// "Fri, Nov 20, 2026 · 23:59" / Korean mode: "2026년 11월 20일 (금) · 23:59"
 String formatNoticeDate(DateTime d) {
   final String hh = d.hour.toString().padLeft(2, '0');
   final String mm = d.minute.toString().padLeft(2, '0');
+  if (isKoreanMode) {
+    const List<String> ko = ['월', '화', '수', '목', '금', '토', '일'];
+    return '${d.year}년 ${d.month}월 ${d.day}일 (${ko[d.weekday - 1]}) · $hh:$mm';
+  }
   return '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}, ${d.year} · $hh:$mm';
 }

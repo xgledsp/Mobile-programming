@@ -81,9 +81,9 @@ class _HintSheetState extends State<_HintSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Hodu's Hint",
-                style: TextStyle(
+              Text(
+                langOnly("Hodu's Hint", '호두의 힌트'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: darkText,
@@ -91,14 +91,16 @@ class _HintSheetState extends State<_HintSheet> {
               ),
               const SizedBox(height: 2),
               Text(
-                '호두의 힌트 · Hint $_level of 3 unlocked',
+                isKoreanMode
+                    ? '힌트 3개 중 $_level개 열림'
+                    : '호두의 힌트 · Hint $_level of 3 unlocked',
                 style: const TextStyle(fontSize: 12, color: lightText),
               ),
             ],
           ),
         ),
         IconButton(
-          tooltip: 'Close',
+          tooltip: bi('Close', '닫기'),
           icon: const Icon(Icons.close, size: 20, color: lightText),
           style: IconButton.styleFrom(backgroundColor: bgColor),
           onPressed: () => Navigator.of(context).pop(),
@@ -110,7 +112,11 @@ class _HintSheetState extends State<_HintSheet> {
   /// Three-part progress bar: Meaning / First syllable / Full spelling.
   /// Unlocked steps are blue, locked steps are gray.
   Widget _buildProgressBar() {
-    const List<String> labels = ['Meaning', 'First syllable', 'Full spelling'];
+    final List<String> labels = [
+      bi('Meaning', '뜻', sep: '\n'),
+      bi('First syllable', '첫 글자', sep: '\n'),
+      bi('Full spelling', '전체 철자', sep: '\n'),
+    ];
     return Row(
       children: List.generate(3, (int i) {
         // Step i is unlocked when it is below the current level.
@@ -193,11 +199,15 @@ class _HintSheetState extends State<_HintSheet> {
   Widget _buildLockedCard() {
     // Text for the hint that opens next (level 1 -> 2, or level 2 -> 3).
     final String title = _level == 1
-        ? 'Next: Reveal the first syllable'
-        : 'Next: Reveal the full spelling';
+        ? bi('Next: Reveal the first syllable', '다음: 첫 글자 보기', sep: '\n')
+        : bi('Next: Reveal the full spelling', '다음: 전체 철자 보기', sep: '\n');
     final String subtitle = _level == 1
-        ? 'Shows the first block, e.g. 학 / 하 / 한'
-        : 'Shows every letter (jamo) of the word';
+        ? bi('Shows the first block, e.g. 학 / 하 / 한',
+            '첫 번째 글자를 보여줘요. 예) 학 / 하 / 한',
+            sep: '\n')
+        : bi('Shows every letter (jamo) of the word',
+            '단어의 모든 자모를 보여줘요',
+            sep: '\n');
 
     return Container(
       width: double.infinity,
@@ -254,7 +264,7 @@ class _HintSheetState extends State<_HintSheet> {
           const SizedBox(height: 16),
           // Hint 1: meaning
           _buildHintCard(
-            label: 'Meaning',
+            label: bi('Meaning', '뜻'),
             content: widget.word.meaning,
             highlight: _level == 1,
           ),
@@ -262,7 +272,7 @@ class _HintSheetState extends State<_HintSheet> {
           // Hint 2: first syllable (학교 -> 학)
           if (_level >= 2)
             _buildHintCard(
-              label: 'First syllable',
+              label: bi('First syllable', '첫 글자'),
               content: widget.word.hangul.substring(0, 1),
               highlight: _level == 2,
             ),
@@ -270,7 +280,7 @@ class _HintSheetState extends State<_HintSheet> {
           // Hint 3: full spelling in jamo (ㅎ ㅏ ㄱ ㄱ ㅛ)
           if (_level >= 3)
             _buildHintCard(
-              label: 'Full spelling',
+              label: bi('Full spelling', '전체 철자'),
               content: widget.word.jamo.join(' '),
               highlight: _level == 3,
             ),
@@ -289,7 +299,9 @@ class _HintSheetState extends State<_HintSheet> {
               icon: const Icon(Icons.lightbulb_outline, size: 20),
               label: Text(
                 // Show a different text when every hint is open.
-                _level < 3 ? 'Next hint' : 'All hints used',
+                _level < 3
+                    ? bi('Next hint', '다음 힌트')
+                    : bi('All hints used', '힌트를 모두 썼어요'),
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),

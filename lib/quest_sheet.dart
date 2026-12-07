@@ -69,7 +69,7 @@ class _QuestSheetState extends State<_QuestSheet> {
   void _save() {
     final String title = _titleController.text.trim();
     if (title.isEmpty) {
-      setState(() => _error = 'Please enter a quest title');
+      setState(() => _error = bi('Please enter a quest title', '퀘스트 제목을 입력해 주세요'));
       return;
     }
 
@@ -102,7 +102,7 @@ class _QuestSheetState extends State<_QuestSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _isEditing ? 'Edit quest · 퀘스트 수정' : 'New quest · 새 퀘스트',
+              _isEditing ? bi('Edit quest', '퀘스트 수정') : bi('New quest', '새 퀘스트'),
               style: const TextStyle(
                   fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
             ),
@@ -110,8 +110,8 @@ class _QuestSheetState extends State<_QuestSheet> {
             TextField(
               controller: _titleController,
               decoration: InputDecoration(
-                labelText: 'Title (English)',
-                hintText: 'e.g. Get a T-money card',
+                labelText: bi('Title (English)', '제목 (영어)'),
+                hintText: langOnly('e.g. Get a T-money card', '예: Get a T-money card'),
                 errorText: _error,
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -125,16 +125,16 @@ class _QuestSheetState extends State<_QuestSheet> {
             TextField(
               controller: _titleKoController,
               decoration: InputDecoration(
-                labelText: 'Title (Korean, optional)',
+                labelText: bi('Title (Korean, optional)', '한국어 제목 (선택)'),
                 hintText: '예: 교통카드 만들기',
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Icon · 아이콘',
-              style: TextStyle(
+            Text(
+              bi('Icon', '아이콘'),
+              style: const TextStyle(
                   fontSize: 13, fontWeight: FontWeight.bold, color: darkText),
             ),
             const SizedBox(height: 8),
@@ -147,9 +147,9 @@ class _QuestSheetState extends State<_QuestSheet> {
             ),
             if (widget.isReturn) ...[
               const SizedBox(height: 16),
-              const Text(
-                'When · 언제 할까요?',
-                style: TextStyle(
+              Text(
+                bi('When', '언제 할까요?'),
+                style: const TextStyle(
                     fontSize: 13, fontWeight: FontWeight.bold, color: darkText),
               ),
               const SizedBox(height: 8),
@@ -181,7 +181,7 @@ class _QuestSheetState extends State<_QuestSheet> {
                       borderRadius: BorderRadius.circular(14)),
                 ),
                 child: Text(
-                  _isEditing ? 'Save · 저장' : 'Add quest · 추가',
+                  _isEditing ? bi('Save', '저장') : bi('Add quest', '추가'),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

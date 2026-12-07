@@ -116,7 +116,7 @@ void sourceLabelTests() {
       (WidgetTester tester) async {
     await askOnce(tester, ReplySource.ai, AppLanguage.english);
     expect(find.textContaining("Hodu's guide"), findsNothing);
-    expect(find.text('AI can make mistakes · check official sources'), findsOneWidget);
+    expect(find.textContaining('AI can make mistakes · check official sources'), findsOneWidget);
   });
 
   testWidgets('every message shows its time', (WidgetTester tester) async {

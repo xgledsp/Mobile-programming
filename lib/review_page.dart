@@ -77,9 +77,9 @@ class _ReviewPageState extends State<ReviewPage> {
                 TextButton.icon(
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.chevron_left, size: 20),
-                  label: const Text(
-                    'Word Quiz',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  label: Text(
+                    bi('Word Quiz', '단어 퀴즈', sep: ' '),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: primaryBlue,
@@ -87,9 +87,9 @@ class _ReviewPageState extends State<ReviewPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Review Session',
-                  style: TextStyle(
+                Text(
+                  bi('Review Session', '복습', sep: '\n'),
+                  style: const TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
                     color: darkText,
@@ -115,18 +115,18 @@ class _ReviewPageState extends State<ReviewPage> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Next word',
-                          style: TextStyle(
+                          bi('Next word', '다음 단어'),
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, size: 18),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward, size: 18),
                       ],
                     ),
                   ),
@@ -197,21 +197,21 @@ class _ReviewPageState extends State<ReviewPage> {
         color: primaryBlue,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'No word yet',
-            style: TextStyle(
+            langOnly('No word yet', '아직 단어가 없어요'),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 28,
               fontWeight: FontWeight.w800,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Play the word quiz first. 먼저 단어 퀴즈를 풀어보세요.',
-            style: TextStyle(color: Colors.white70, fontSize: 14),
+            bi('Play the word quiz first.', '먼저 단어 퀴즈를 풀어보세요.', sep: ' '),
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
           ),
         ],
       ),
@@ -230,9 +230,9 @@ class _ReviewPageState extends State<ReviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Review',
-            style: TextStyle(
+          Text(
+            bi('Review', '복습', sep: ' '),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: darkText,
@@ -240,12 +240,14 @@ class _ReviewPageState extends State<ReviewPage> {
           ),
           const SizedBox(height: 12),
           if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'No finished words yet. Solved and missed words will be '
-                'listed here.\n아직 완료한 단어가 없어요.',
-                style: TextStyle(fontSize: 13, color: lightText, height: 1.5),
+                bi('No finished words yet. Solved and missed words will be '
+                    'listed here.',
+                    '아직 완료한 단어가 없어요. 맞힌 단어와 틀린 단어가 여기에 표시돼요.',
+                    sep: '\n'),
+                style: const TextStyle(fontSize: 13, color: lightText, height: 1.5),
               ),
             )
           else
@@ -332,7 +334,7 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      ok ? 'Correct' : 'Incorrect',
+                      ok ? bi('Correct', '정답', sep: ' ') : bi('Incorrect', '오답', sep: ' '),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,

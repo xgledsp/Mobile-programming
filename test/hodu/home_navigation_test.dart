@@ -24,7 +24,7 @@ Future<void> _openApp(WidgetTester tester) async {
 }
 
 Future<void> _openHodu(WidgetTester tester) async {
-  await tester.tap(find.text('Ask Hodu anything'));
+  await tester.tap(find.textContaining('Ask Hodu anything'));
   await tester.pumpAndSettle();
 }
 
@@ -50,7 +50,7 @@ void main() {
 
     expect(handled, isTrue);
     expect(find.byType(CharacterChatPage), findsNothing);
-    expect(find.text('Ask Hodu anything'), findsOneWidget);
+    expect(find.textContaining('Ask Hodu anything'), findsOneWidget);
   });
 
   testWidgets('tapping Home while in the chat goes back to Home', (WidgetTester tester) async {
@@ -90,8 +90,8 @@ void main() {
     addTearDown(() => FlutterError.onError = original);
 
     await _openApp(tester);
-    await tester.scrollUntilVisible(find.text('Start Quiz'), 200);
-    await tester.tap(find.text('Start Quiz'));
+    await tester.scrollUntilVisible(find.textContaining('Start Quiz'), 200);
+    await tester.tap(find.textContaining('Start Quiz'));
     await tester.pumpAndSettle();
 
     expect(find.byType(WordQuizPage), findsOneWidget);

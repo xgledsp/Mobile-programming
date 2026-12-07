@@ -154,7 +154,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         return NavigationRailDestination(
           icon: Icon(item.icon),
           selectedIcon: Icon(item.activeIcon),
-          label: Text('${item.label}\n${item.labelKo}', textAlign: TextAlign.center),
+          label: Text(_navLabel(item, '\n'), textAlign: TextAlign.center),
           padding: const EdgeInsets.symmetric(vertical: 4),
         );
       }).toList(),

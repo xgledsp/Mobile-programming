@@ -69,6 +69,11 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
 
   bool get _isKorean => widget.language == AppLanguage.korean;
 
+  /// Same rule as [bi] in app_theme.dart, but follows this page's own
+  /// [CharacterChatPage.language]: "English · 한국어" / "한국어".
+  String _bi(String en, String ko, {String sep = ' · '}) =>
+      _isKorean ? ko : '$en$sep$ko';
+
   @override
   void initState() {
     super.initState();
@@ -156,9 +161,9 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     _chat.addHoduMessage(_greeting());
     ChatHistoryStore.instance.setCurrentId(null);
     if (hadQuestions) {
-      _showSnack(_isKorean
-          ? '새 대화를 시작했어요. 이전 대화는 기록에 저장됐어요.'
-          : 'New chat started. The previous one is saved in History.');
+      _showSnack(_bi('New chat started. The previous one is saved in History.',
+          '새 대화를 시작했어요. 이전 대화는 기록에 저장됐어요.',
+          sep: '\n'));
     }
   }
 
@@ -244,11 +249,13 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
   /// Uses the name from Edit profile when there is one.
   String _greeting() {
     final String name = ProfileStore.instance.profile.value.firstName;
-    return _isKorean
-        ? '안녕하세요${name.isEmpty ? '' : ', $name님'}! 저는 호두예요. 비자, 기숙사, 은행, '
-            '학교 생활 등 한국 생활에 대해 무엇이든 물어보세요.'
-        : "Hi${name.isEmpty ? '' : ' $name'}! I'm Hodu (호두). Ask me anything about life "
-            'in Korea — visas, dorms, banks, school notices and more.';
+    final String ko =
+        '안녕하세요${name.isEmpty ? '' : ', $name님'}! 저는 호두예요. 비자, 기숙사, 은행, '
+        '학교 생활 등 한국 생활에 대해 무엇이든 물어보세요.';
+    final String en =
+        "Hi${name.isEmpty ? '' : ' $name'}! I'm Hodu (호두). Ask me anything about life "
+        'in Korea — visas, dorms, banks, school notices and more.';
+    return _bi(en, ko, sep: '\n\n');
   }
 
   bool get _canSend => _input.text.trim().isNotEmpty && !_chat.isTyping;
@@ -340,7 +347,9 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         // On narrow phones the buttons show only their icons.
-        final bool compact = constraints.maxWidth < 380;
+        // English mode labels are longer ("History · 기록"), so they need
+        // more room before the text is shown.
+        final bool compact = constraints.maxWidth < (_isKorean ? 380 : 520);
         return Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 12, 4),
           child: Row(
@@ -372,14 +381,14 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
               ),
               _headerButton(
                 icon: Icons.history,
-                label: _isKorean ? '기록' : 'History',
+                label: _bi('History', '기록'),
                 compact: compact,
                 onPressed: _openHistory,
               ),
               const SizedBox(width: 6),
               _headerButton(
                 icon: Icons.chat_bubble_outline,
-                label: _isKorean ? '새 대화' : 'New Chat',
+                label: _bi('New Chat', '새 대화'),
                 compact: compact,
                 onPressed: _startNewChat,
               ),
@@ -439,9 +448,9 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  _isKorean
-                      ? 'AI 답변은 틀릴 수 있어요 · 중요한 정보는 공식 기관에서 확인하세요'
-                      : 'AI can make mistakes · check official sources',
+                  _bi('AI can make mistakes · check official sources',
+                      'AI 답변은 틀릴 수 있어요 · 중요한 정보는 공식 기관에서 확인하세요',
+                      sep: '\n'),
                   style: const TextStyle(fontSize: 11, color: lightText),
                 ),
               ),
@@ -472,9 +481,9 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              _isKorean
-                  ? 'AI 서비스에 연결할 수 없어요. Wi-Fi 또는 모바일 데이터를 확인해 주세요. 호두 오프라인 가이드는 계속 사용할 수 있어요.'
-                  : 'Hodu cannot reach the AI service. Check Wi-Fi or mobile data; the offline guide is still available.',
+              _bi('Hodu cannot reach the AI service. Check Wi-Fi or mobile data; the offline guide is still available.',
+                  'AI 서비스에 연결할 수 없어요. Wi-Fi 또는 모바일 데이터를 확인해 주세요. 호두 오프라인 가이드는 계속 사용할 수 있어요.',
+                  sep: '\n'),
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.orange.shade900,
@@ -490,10 +499,10 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
   /// "Typing..." / "Online" / "Offline mode" under Hodu's name.
   Widget _buildStatusText() {
     final (String text, Color color) = _chat.isTyping
-        ? (_isKorean ? '입력 중...' : 'Typing...', Colors.green.shade600)
+        ? (_bi('Typing...', '입력 중...'), Colors.green.shade600)
         : _isOnline
-            ? (_isKorean ? '온라인' : 'Online', Colors.green.shade600)
-            : (_isKorean ? '오프라인 모드' : 'Offline mode', Colors.orange.shade800);
+            ? (_bi('Online', '온라인'), Colors.green.shade600)
+            : (_bi('Offline mode', '오프라인 모드'), Colors.orange.shade800);
     return Text(text, style: TextStyle(fontSize: 12, color: color));
   }
 
@@ -601,7 +610,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              _isKorean ? '호두 가이드 · 오프라인 가능' : "Hodu's guide · works offline",
+              _bi("Hodu's guide · works offline", '호두 가이드 · 오프라인 가능', sep: '\n'),
               style: const TextStyle(fontSize: 12, color: lightText),
             ),
           ),
@@ -633,7 +642,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${_isKorean ? '퀘스트 열기' : 'Open quest'}: ${quest.titleKo}',
+                    '${_bi('Open quest', '퀘스트 열기')}: ${quest.titleKo}',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -664,10 +673,10 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
     final String more = done.length > 3 ? '+${done.length - 3} ' : '';
     final String checks = shown.map((Quest q) => '✓ ${q.titleKo}').join(' ');
 
-    final String prefix = _isKorean ? '호두가 기억해요: ' : 'Hodu remembers: ';
+    final String prefix = '${_bi('Hodu remembers', '호두가 기억해요')}: ';
     final String tail = now == null
-        ? (_isKorean ? ' — 모든 퀘스트 완료!' : ' — all quests done!')
-        : (_isKorean ? '지금: ${now.titleKo}' : 'now on ${now.titleKo}');
+        ? ' — ${_bi('all quests done!', '모든 퀘스트 완료!')}'
+        : (_isKorean ? '지금: ${now.titleKo}' : 'now on · 지금: ${now.titleKo}');
     final String text = done.isEmpty
         ? '$prefix$tail'
         : '$prefix$more$checks${now == null ? tail : ' — $tail'}';
@@ -742,7 +751,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
           ListenableBuilder(
             listenable: _chat,
             builder: (BuildContext context, Widget? _) => IconButton.filled(
-              tooltip: _isKorean ? '보내기' : 'Send',
+              tooltip: _bi('Send', '보내기'),
               onPressed: _canSend ? _send : null,
               style: IconButton.styleFrom(
                 backgroundColor: primaryBlue,
@@ -763,7 +772,7 @@ class _CharacterChatPageState extends State<CharacterChatPage> {
       onPressed: _chat.isTyping ? null : _chat.retryFailed,
       icon: Icon(Icons.refresh, size: 16, color: Colors.red.shade700),
       label: Text(
-        _isKorean ? '전송 실패 · 다시 시도' : 'Not answered · Tap to retry',
+        _bi('Not answered · Tap to retry', '전송 실패 · 다시 시도'),
         style: TextStyle(fontSize: 12, color: Colors.red.shade700),
       ),
     );

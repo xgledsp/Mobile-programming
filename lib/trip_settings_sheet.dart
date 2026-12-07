@@ -67,7 +67,7 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
 
   /// Short date text like "2026. 9. 1".
   String _format(DateTime? date) {
-    if (date == null) return 'Not set · 아직 없음';
+    if (date == null) return bi('Not set', '아직 없음');
     return '${date.year}. ${date.month}. ${date.day}';
   }
 
@@ -81,7 +81,7 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
       initialDate: _clamp(_arrival ?? _today, first, last),
       firstDate: first,
       lastDate: last,
-      helpText: 'Arrival date · 입국일',
+      helpText: bi('Arrival date', '입국일'),
     );
     if (picked == null) return; // Closed without picking
     setState(() {
@@ -101,7 +101,7 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
       initialDate: _clamp(_departure ?? first, first, last),
       firstDate: first,
       lastDate: last,
-      helpText: 'Return date · 귀국일',
+      helpText: bi('Return date', '귀국일'),
     );
     if (picked == null) return;
     setState(() {
@@ -117,7 +117,7 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
 
     // Example: arrival was changed to a day after the departure date.
     if (arrival != null && departure != null && !departure.isAfter(arrival)) {
-      setState(() => _error = 'Return date must be after arrival.');
+      setState(() => _error = bi('Return date must be after arrival.', '귀국일은 입국일보다 뒤여야 해요.', sep: '\n'));
       return;
     }
 
@@ -139,16 +139,16 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'My stay · 내 체류 정보',
-            style: TextStyle(
+          Text(
+            bi('My stay', '내 체류 정보'),
+            style: const TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w800, color: darkText),
           ),
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.flight_land, color: primaryBlue),
-            title: const Text('Arrival date · 입국일'),
+            title: Text(bi('Arrival date', '입국일')),
             subtitle: Text(_format(_arrival)),
             trailing:
                 const Icon(Icons.edit_calendar_outlined, color: lightText),
@@ -157,7 +157,7 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.flight_takeoff, color: primaryBlue),
-            title: const Text('Return date · 귀국일'),
+            title: Text(bi('Return date', '귀국일')),
             subtitle: Text(_format(_departure)),
             trailing:
                 const Icon(Icons.edit_calendar_outlined, color: lightText),
@@ -175,8 +175,8 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
             const Divider(height: 24),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Hide completed quests'),
-              subtitle: const Text('완료한 퀘스트 숨기기'),
+              title: Text(langOnly('Hide completed quests', '완료한 퀘스트 숨기기')),
+              subtitle: isKoreanMode ? null : const Text('완료한 퀘스트 숨기기'),
               value: _hideCompleted,
               onChanged: (bool value) =>
                   setState(() => _hideCompleted = value),
@@ -194,8 +194,8 @@ class _TripSettingsSheetState extends State<_TripSettingsSheet> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text('Save · 저장',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(bi('Save', '저장'),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
         ],

@@ -38,34 +38,43 @@ class _HowToPlayDialogState extends State<_HowToPlayDialog> {
               const SizedBox(height: 18),
               _buildStep(
                 number: 1,
-                title: 'Type letter by letter',
-                body: 'Each Korean syllable is split into its letters (jamo). '
-                    'One tile = one letter.',
+                title: bi('Type letter by letter', '한 글자씩 입력하세요', sep: '\n'),
+                body: bi(
+                    'Each Korean syllable is split into its letters (jamo). '
+                        'One tile = one letter.',
+                    '한글 음절은 자모로 나뉘어요. 칸 하나에 자모 하나예요.',
+                    sep: '\n'),
                 extra: _buildSampleWord(),
               ),
               const SizedBox(height: 16),
               _buildStep(
                 number: 2,
-                title: 'Read the tile colors',
+                title: bi('Read the tile colors', '칸 색깔을 확인하세요', sep: '\n'),
                 extra: Column(
                   children: [
-                    _buildColorRow(primaryBlue, 'ㄱ', 'Blue', 'right letter, right spot'),
+                    _buildColorRow(primaryBlue, 'ㄱ', bi('Blue', '파랑', sep: ' '),
+                        bi('right letter, right spot', '맞는 글자, 맞는 자리')),
                     const SizedBox(height: 8),
-                    _buildColorRow(tileOrange, 'ㄱ', 'Orange', 'in the word, wrong spot'),
+                    _buildColorRow(tileOrange, 'ㄱ', bi('Orange', '주황', sep: ' '),
+                        bi('in the word, wrong spot', '있는 글자, 다른 자리')),
                     const SizedBox(height: 8),
-                    _buildColorRow(tileGray, 'ㄴ', 'Gray', 'not in the word'),
+                    _buildColorRow(tileGray, 'ㄴ', bi('Gray', '회색', sep: ' '),
+                        bi('not in the word', '없는 글자')),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
               _buildStep(
                 number: 3,
-                title: 'Check your words',
-                body: 'Every finished word is saved for review as Correct or '
-                    'Incorrect. Tap a word in the list to see it again.',
+                title: bi('Check your words', '내 단어를 확인하세요', sep: '\n'),
+                body: bi(
+                    'Every finished word is saved for review as Correct or '
+                        'Incorrect. Tap a word in the list to see it again.',
+                    '푼 단어는 정답/오답으로 복습 목록에 저장돼요. 목록에서 단어를 누르면 다시 볼 수 있어요.',
+                    sep: '\n'),
                 extra: Row(
                   children: [
-                    _buildFakeButton('Review', filled: true),
+                    _buildFakeButton(bi('Review', '복습', sep: ' '), filled: true),
                   ],
                 ),
               ),
@@ -82,9 +91,9 @@ class _HowToPlayDialogState extends State<_HowToPlayDialog> {
                       borderRadius: BorderRadius.circular(26),
                     ),
                   ),
-                  child: const Text(
-                    "Got it, let's play!",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  child: Text(
+                    bi("Got it, let's play!", '알겠어요, 시작할게요!'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -108,9 +117,9 @@ class _HowToPlayDialogState extends State<_HowToPlayDialog> {
                           });
                         },
                       ),
-                      const Text(
-                        "Don't show this again",
-                        style: TextStyle(fontSize: 13, color: lightText),
+                      Text(
+                        bi("Don't show this again", '다시 보지 않기'),
+                        style: const TextStyle(fontSize: 13, color: lightText),
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -133,21 +142,21 @@ class _HowToPlayDialogState extends State<_HowToPlayDialog> {
           child: Icon(Icons.eco, color: Color(0xFF7CB342)),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'How to Play',
-                style: TextStyle(
+                langOnly('How to Play', '게임 방법'),
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: darkText,
                 ),
               ),
               Text(
-                '게임 방법 · Guess the word',
-                style: TextStyle(fontSize: 12, color: lightText),
+                langOnly('게임 방법 · Guess the word', '단어를 맞혀 보세요'),
+                style: const TextStyle(fontSize: 12, color: lightText),
               ),
             ],
           ),

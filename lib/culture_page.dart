@@ -18,10 +18,10 @@ class CulturePage extends StatelessWidget {
               // Page title, same style as Home / Quests / Me.
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Culture Coach',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: darkText),
+                      langOnly('Culture Coach', '문화 코치'),
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: darkText),
                     ),
                   ),
                   Container(
@@ -30,14 +30,14 @@ class CulturePage extends StatelessWidget {
                       color: primaryBlue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text('Quiz Mode', style: TextStyle(color: primaryBlue, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text(bi('Quiz Mode', '퀴즈 모드'), style: const TextStyle(color: primaryBlue, fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
-                '문화 상황 해설 · Why did that happen?',
-                style: TextStyle(fontSize: 13, color: lightText),
+              Text(
+                langOnly('문화 상황 해설 · Why did that happen?', '문화 상황 해설 · 왜 그랬을까요?'),
+                style: const TextStyle(fontSize: 13, color: lightText),
               ),
               const SizedBox(height: 20),
 
@@ -48,29 +48,33 @@ class CulturePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: borderGray),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.location_on, color: primaryBlue),
-                    SizedBox(width: 8),
-                    Text('Situation 상황', style: TextStyle(fontWeight: FontWeight.bold, color: darkText)),
+                    const Icon(Icons.location_on, color: primaryBlue),
+                    const SizedBox(width: 8),
+                    Text(bi('Situation', '상황', sep: ' '), style: const TextStyle(fontWeight: FontWeight.bold, color: darkText)),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
 
-              const Text(
-                'At my first group project meeting, a senior asked my age. I answered, then a second-year student bowed and called me "unnie". Was I rude?',
-                style: TextStyle(fontSize: 15, height: 1.5, color: darkText),
+              Text(
+                bi(
+                  'At my first group project meeting, a senior asked my age. I answered, then a second-year student bowed and called me "unnie". Was I rude?',
+                  '첫 조별 과제 모임에서 한 선배가 제 나이를 물어봤어요. 대답했더니 2학년 학생이 고개 숙여 인사하며 저를 "언니"라고 불렀어요. 제가 무례했던 걸까요?',
+                  sep: '\n',
+                ),
+                style: const TextStyle(fontSize: 15, height: 1.5, color: darkText),
               ),
               const SizedBox(height: 24),
 
-              const Text('QUESTION 1', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: lightText)),
+              Text(bi('QUESTION 1', '질문 1'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: lightText)),
               const SizedBox(height: 12),
-              _buildOption('A', "You weren't rude — they're just being friendly", false),
+              _buildOption('A', bi("You weren't rude — they're just being friendly", '무례하지 않았어요. 친근하게 대한 거예요', sep: '\n'), false),
               const SizedBox(height: 12),
-              _buildOption('B', 'Yes, you should have asked their age first', false),
+              _buildOption('B', bi('Yes, you should have asked their age first', '네, 먼저 상대의 나이를 물어봤어야 해요', sep: '\n'), false),
               const SizedBox(height: 12),
-              _buildOption('C', 'You were rude by speaking informally', false),
+              _buildOption('C', bi('You were rude by speaking informally', '반말을 써서 무례했어요', sep: '\n'), false),
 
               const SizedBox(height: 30),
 
@@ -83,7 +87,7 @@ class CulturePage extends StatelessWidget {
                     backgroundColor: primaryBlue,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Next question 다음 질문 →', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: Text('${bi('Next question', '다음 질문', sep: ' ')} →', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

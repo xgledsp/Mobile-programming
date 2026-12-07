@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../services/connectivity_service.dart';
 
 class ConnectivityBanner extends StatelessWidget {
@@ -23,10 +24,12 @@ class ConnectivityBanner extends StatelessWidget {
                 AppConnectivityStatus.noNetwork;
 
         final String message = noNetwork
-            ? 'No network connection. Connect to Wi-Fi or mobile data.'
-            ' / 네트워크 연결이 없습니다. Wi-Fi 또는 모바일 데이터를 연결해 주세요.'
-            : 'Connected to a network, but internet access is unavailable.'
-            ' / 네트워크에는 연결되어 있지만 인터넷을 사용할 수 없습니다.';
+            ? bi('No network connection. Connect to Wi-Fi or mobile data.',
+                '네트워크 연결이 없습니다. Wi-Fi 또는 모바일 데이터를 연결해 주세요.',
+                sep: ' / ')
+            : bi('Connected to a network, but internet access is unavailable.',
+                '네트워크에는 연결되어 있지만 인터넷을 사용할 수 없습니다.',
+                sep: ' / ');
 
         return SafeArea(
           bottom: false,

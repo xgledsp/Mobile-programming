@@ -63,13 +63,13 @@ class HistoryStrings {
   String get subtitle =>
       korean ? '호두와 나눈 대화' : 'Your conversations with Hodu 호두';
   String get searchHint => korean ? '대화 검색' : 'Search conversations · 대화 검색';
-  String get current => korean ? '현재 대화' : 'Current conversation';
-  String get emptyTitle => korean ? '아직 대화가 없어요' : 'No conversations yet';
+  String get current => korean ? '현재 대화' : 'Current conversation · 현재 대화';
+  String get emptyTitle => korean ? '아직 대화가 없어요' : 'No conversations yet · 아직 대화가 없어요';
   String get emptyBody => korean
       ? '호두에게 질문하면 대화가 여기에 저장돼요.'
-      : 'Ask Hodu something and your chats will be saved here.';
-  String get noResults => korean ? '검색 결과가 없어요' : 'No chats match your search';
-  String get deleted => korean ? '대화를 삭제했어요' : 'Chat deleted';
+      : 'Ask Hodu something and your chats will be saved here.\n호두에게 질문하면 대화가 여기에 저장돼요.';
+  String get noResults => korean ? '검색 결과가 없어요' : 'No chats match your search · 검색 결과가 없어요';
+  String get deleted => korean ? '대화를 삭제했어요' : 'Chat deleted · 대화를 삭제했어요';
   String get previewPrefix => korean ? '호두: ' : 'Hodu: ';
 
   String groupTitle(HistoryGroup g) {

@@ -24,6 +24,9 @@ import 'notice_service.dart';
 
 enum _Stage { input, loading, result, error }
 
+/// "Course registration closes · 수강신청 마감" / Korean mode: "수강신청 마감".
+String _eventTitle(ScheduleEvent e) => bi(e.titleEn, e.titleKo);
+
 class NoticePage extends StatefulWidget {
   /// Null = the default: the AI API when a key is set in
   /// hodu_secrets.json, otherwise the offline [LocalNoticeAnalyzer]
@@ -144,9 +147,11 @@ class _NoticePageState extends State<NoticePage> {
         e.withSteps(whatToDoForEvent(e, analysis)),
     ]);
     setState(() {}); // refresh the "already added" state of the button
-    _showSnack(added == 1
-        ? 'Added 1 date to your calendar · 일정 1개를 추가했어요'
-        : 'Added $added dates to your calendar · 일정 $added개를 추가했어요');
+    _showSnack(bi(
+        added == 1
+            ? 'Added 1 date to your calendar'
+            : 'Added $added dates to your calendar',
+        '일정 $added개를 추가했어요'));
   }
 
   // --------------------------------------------------------------
@@ -163,22 +168,22 @@ class _NoticePageState extends State<NoticePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Page title, same style as Home / Quests / Me.
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 24, 24, 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Notice Explained',
-                      style: TextStyle(
+                      langOnly('Notice Explained', '공지 해설'),
+                      style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: darkText),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      '공지 해설 · AI',
-                      style: TextStyle(fontSize: 13, color: lightText),
+                      langOnly('공지 해설 · AI', 'AI가 학교 공지를 쉽게 풀어드려요'),
+                      style: const TextStyle(fontSize: 13, color: lightText),
                     ),
                   ],
                 ),
@@ -206,15 +211,17 @@ class _NoticePageState extends State<NoticePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Got a Korean notice from school?',
-            style: TextStyle(
+          Text(
+            langOnly('Got a Korean notice from school?', '학교 공지를 받으셨나요?'),
+            style: const TextStyle(
                 fontSize: 20, fontWeight: FontWeight.bold, color: darkText),
           ),
           const SizedBox(height: 4),
-          const Text(
-            '학교 공지를 받으셨나요? 공지 내용을 붙여넣으면 무엇을 해야 하는지 알려드릴게요.',
-            style: TextStyle(fontSize: 13, color: lightText),
+          Text(
+            isKoreanMode
+                ? '공지 내용을 붙여넣으면 무엇을 해야 하는지 알려드릴게요.'
+                : '학교 공지를 받으셨나요? 공지 내용을 붙여넣으면 무엇을 해야 하는지 알려드릴게요.',
+            style: const TextStyle(fontSize: 13, color: lightText),
           ),
           const SizedBox(height: 20),
           _buildPasteBox(),
@@ -229,8 +236,8 @@ class _NoticePageState extends State<NoticePage> {
             child: ElevatedButton.icon(
               onPressed: _canExplain ? _explain : null,
               icon: const Icon(Icons.auto_awesome, size: 20),
-              label: const Text('Explain this notice · 공지 해석하기',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              label: Text(bi('Explain this notice', '공지 해석하기'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryBlue,
                 foregroundColor: Colors.white,
@@ -263,8 +270,9 @@ class _NoticePageState extends State<NoticePage> {
             onContentInserted: (_) => _showNotTextError(),
           ),
           decoration: InputDecoration(
-            hintText:
-                'Tap here and paste the text you copied\n여기를 눌러 복사한 공지 내용을 붙여넣으세요',
+            hintText: bi('Tap here and paste the text you copied',
+                '여기를 눌러 복사한 공지 내용을 붙여넣으세요',
+                sep: '\n'),
             hintStyle: const TextStyle(fontSize: 13, color: lightText),
             filled: true,
             fillColor: Colors.white,
@@ -283,7 +291,7 @@ class _NoticePageState extends State<NoticePage> {
           TextButton.icon(
             onPressed: _pasteController.clear,
             icon: const Icon(Icons.close, size: 18),
-            label: const Text('Clear · 지우기'),
+            label: Text(bi('Clear', '지우기')),
           ),
       ],
     );
@@ -308,7 +316,8 @@ class _NoticePageState extends State<NoticePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  notTextMessage,
+                  langOnly(notTextMessage,
+                      '텍스트가 아니라서 해석할 수 없어요. 텍스트를 붙여넣어 주세요.'),
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -317,6 +326,7 @@ class _NoticePageState extends State<NoticePage> {
                 const SizedBox(height: 2),
 
                 /// 텍스트가 아닌 이미지나 특수기호만 입력하면, 이걸 띄움.
+                if (!isKoreanMode)
                 Text(
                   '텍스트가 아니라서 해석할 수 없어요. 텍스트를 붙여넣어 주세요.',
                   style: TextStyle(fontSize: 12, color: Colors.red.shade800),
@@ -338,8 +348,8 @@ class _NoticePageState extends State<NoticePage> {
         children: [
           const CircularProgressIndicator(color: primaryBlue),
           const SizedBox(height: 16),
-          const Text('Explaining the notice · 공지 해석 중',
-              style: TextStyle(fontSize: 14, color: lightText)),
+          Text(bi('Explaining the notice', '공지 해석 중'),
+              style: const TextStyle(fontSize: 14, color: lightText)),
         ],
       ),
     );
@@ -354,14 +364,14 @@ class _NoticePageState extends State<NoticePage> {
           children: [
             Icon(Icons.error_outline, size: 48, color: Colors.red.shade400),
             const SizedBox(height: 12),
-            const Text("Couldn't read this notice",
-                style: TextStyle(
+            Text(langOnly("Couldn't read this notice", '공지를 읽지 못했어요'),
+                style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: darkText)),
             const SizedBox(height: 4),
-            const Text('공지를 읽지 못했어요. 다시 시도해 주세요.',
-                style: TextStyle(fontSize: 13, color: lightText)),
+            Text(langOnly('공지를 읽지 못했어요. 다시 시도해 주세요.', '다시 시도해 주세요.'),
+                style: const TextStyle(fontSize: 13, color: lightText)),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: _explain,
@@ -369,10 +379,10 @@ class _NoticePageState extends State<NoticePage> {
                 backgroundColor: primaryBlue,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Try again · 다시 시도'),
+              child: Text(bi('Try again', '다시 시도')),
             ),
             TextButton(
-                onPressed: _startOver, child: const Text('Start over · 처음으로')),
+                onPressed: _startOver, child: Text(bi('Start over', '처음으로'))),
           ],
         ),
       ),
@@ -406,7 +416,9 @@ class _NoticePageState extends State<NoticePage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'AI explanation. Always double-check exact dates in the official notice.',
+                      bi('AI explanation. Always double-check exact dates in the official notice.',
+                          'AI 해설이에요. 정확한 날짜는 꼭 공식 공지에서 다시 확인하세요.',
+                          sep: '\n'),
                       style:
                           TextStyle(color: Colors.red.shade900, fontSize: 12),
                     ),
@@ -419,7 +431,7 @@ class _NoticePageState extends State<NoticePage> {
               style: const TextStyle(
                   fontSize: 20, fontWeight: FontWeight.bold, color: darkText)),
           const SizedBox(height: 20),
-          _label('YOUR NOTICE 원문 (Korean)'),
+          _label(isKoreanMode ? '원문' : 'YOUR NOTICE 원문 (Korean)'),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),
@@ -446,8 +458,8 @@ class _NoticePageState extends State<NoticePage> {
                     onPressed: () =>
                         setState(() => _showFullOriginal = !_showFullOriginal),
                     child: Text(_showFullOriginal
-                        ? 'Show less · 접기'
-                        : 'Show all · 전체 보기'),
+                        ? bi('Show less', '접기')
+                        : bi('Show all', '전체 보기')),
                   ),
               ],
             ),
@@ -455,13 +467,13 @@ class _NoticePageState extends State<NoticePage> {
           // Offline: no explanation and no calendar (the AI isn't used).
           if (!a.isOffline) ...[
             const SizedBox(height: 24),
-            _label('WHAT IT MEANS 뜻'),
+            _label(isKoreanMode ? '무슨 뜻인가요?' : 'WHAT IT MEANS 뜻'),
             const SizedBox(height: 8),
             Text(a.summary,
                 style: const TextStyle(
                     fontSize: 14, height: 1.5, color: darkText)),
             const SizedBox(height: 24),
-            _label('SO, WHAT DO I DO? 어떻게 해야 할까요?'),
+            _label(isKoreanMode ? '어떻게 해야 할까요?' : 'SO, WHAT DO I DO? 어떻게 해야 할까요?'),
             const SizedBox(height: 12),
             for (int i = 0; i < a.steps.length; i++) ...[
               _buildStep(i + 1, a.steps[i]),
@@ -476,9 +488,9 @@ class _NoticePageState extends State<NoticePage> {
               child: ElevatedButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.cloud_off, size: 20),
-                label: const Text(
-                  'Online only · 오프라인에서는 일정을 추가할 수 없어요',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                label: Text(
+                  bi('Online only', '오프라인에서는 일정을 추가할 수 없어요'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   disabledBackgroundColor: borderGray,
@@ -497,14 +509,14 @@ class _NoticePageState extends State<NoticePage> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: borderGray),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.event_busy, color: lightText),
-                  SizedBox(width: 12),
+                  const Icon(Icons.event_busy, color: lightText),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                        'No dates found in this notice · 이 공지에는 일정이 없어요',
-                        style: TextStyle(fontSize: 13, color: lightText)),
+                        bi('No dates found in this notice', '이 공지에는 일정이 없어요'),
+                        style: const TextStyle(fontSize: 13, color: lightText)),
                   ),
                 ],
               ),
@@ -519,8 +531,8 @@ class _NoticePageState extends State<NoticePage> {
                     size: 20),
                 label: Text(
                   allAdded
-                      ? 'Added to calendar · 캘린더에 추가됨'
-                      : 'Add dates to calendar · 캘린더에 추가',
+                      ? bi('Added to calendar', '캘린더에 추가됨')
+                      : bi('Add dates to calendar', '캘린더에 추가'),
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.bold),
                 ),
@@ -541,7 +553,7 @@ class _NoticePageState extends State<NoticePage> {
             child: OutlinedButton.icon(
               onPressed: _startOver,
               icon: const Icon(Icons.refresh, size: 20),
-              label: const Text('Explain another notice · 다른 공지 해석하기'),
+              label: Text(bi('Explain another notice', '다른 공지 해석하기')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: primaryBlue,
                 side: const BorderSide(color: primaryBlue),
@@ -574,12 +586,13 @@ class _NoticePageState extends State<NoticePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(offlineMessageEn,
+                Text(langOnly(offlineMessageEn, offlineMessageKo),
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Colors.orange.shade900)),
-                const SizedBox(height: 2),
+                if (!isKoreanMode) const SizedBox(height: 2),
+                if (!isKoreanMode)
                 Text(offlineMessageKo,
                     style:
                         TextStyle(fontSize: 12, color: Colors.orange.shade900)),
@@ -669,19 +682,22 @@ class _CalendarSheetState extends State<_CalendarSheet> {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: Icon(Icons.history, color: Colors.orange.shade700),
-          title: const Text('This date has already passed'),
+          title: Text(langOnly('This date has already passed', '이미 기한이 지난 일정이에요')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('이미 기한이 지난 일정입니다. 그래도 추가하시겠습니까?',
-                  style: TextStyle(fontSize: 14, color: darkText)),
+              Text(
+                  isKoreanMode
+                      ? '그래도 추가하시겠습니까?'
+                      : '이미 기한이 지난 일정입니다. 그래도 추가하시겠습니까?',
+                  style: const TextStyle(fontSize: 14, color: darkText)),
               const SizedBox(height: 12),
               for (final ScheduleEvent e in past)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                      '• ${e.titleEn} · ${formatNoticeDate(e.dateTime)}',
+                      '• ${_eventTitle(e)} · ${formatNoticeDate(e.dateTime)}',
                       style: const TextStyle(fontSize: 12, color: lightText)),
                 ),
             ],
@@ -689,7 +705,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('No · 아니요'),
+              child: Text(bi('No', '아니요')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(true),
@@ -697,7 +713,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
                 backgroundColor: primaryBlue,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Add anyway · 추가하기'),
+              child: Text(bi('Add anyway', '추가하기')),
             ),
           ],
         ),
@@ -719,10 +735,10 @@ class _CalendarSheetState extends State<_CalendarSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Text('Add to your calendar?',
-                  style: TextStyle(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Text(langOnly('Add to your calendar?', '캘린더에 추가할까요?'),
+                  style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: darkText)),
@@ -749,7 +765,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
                       onPressed: () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48)),
-                      child: const Text('Not now · 취소'),
+                      child: Text(bi('Not now', '취소')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -762,7 +778,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(48),
                       ),
-                      child: Text('Add $count · $count개 추가'),
+                      child: Text(bi('Add $count', '$count개 추가')),
                     ),
                   ),
                 ],
@@ -777,7 +793,9 @@ class _CalendarSheetState extends State<_CalendarSheet> {
   Widget _buildRow(ScheduleEvent e) {
     final bool added = eventStore.contains(e);
     final bool past = _isPast(e);
-    final String? tag = added ? 'Added · 추가됨' : (past ? 'Passed · 지남' : null);
+    final String? tag = added
+        ? bi('Added', '추가됨')
+        : (past ? bi('Passed', '지남') : null);
 
     return CheckboxListTile(
       value: added || _selected.contains(e),
@@ -787,7 +805,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
           : null,
       activeColor: primaryBlue,
       controlAffinity: ListTileControlAffinity.leading,
-      title: Text('${e.titleEn} · ${e.titleKo}',
+      title: Text(_eventTitle(e),
           style: TextStyle(
               fontSize: 14, color: past && !added ? lightText : darkText)),
       subtitle: Text(

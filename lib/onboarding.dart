@@ -622,6 +622,8 @@ class _OnboardingPageState
   // START MY JOURNEY
   // ==============================================================
   void _startMyJourney() {
+    // Every page reads the chosen language from here (app_theme.dart).
+    appLanguage.value = selectedLanguage;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) {

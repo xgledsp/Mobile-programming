@@ -211,8 +211,8 @@ class _FarewellPageState extends State<FarewellPage> {
       setState(() => _saved = true);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your journey has been saved.'),
+        SnackBar(
+          content: Text(bi('Your journey has been saved.', '여정을 저장했어요.', sep: '\n')),
         ),
       );
     } catch (error, stackTrace) {
@@ -224,7 +224,7 @@ class _FarewellPageState extends State<FarewellPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Could not save your journey: $error',
+            '${bi('Could not save your journey', '여정을 저장하지 못했어요')}: $error',
           ),
         ),
       );
@@ -244,26 +244,32 @@ class _FarewellPageState extends State<FarewellPage> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Start a new semester?'),
-          content: const Text(
-            'Your current arrival quests, return quests and '
-                'stay dates will be cleared. Saved journeys in Me '
-                'will remain available.\n\n'
-                'Save this semester first if you want to archive '
-                'its summary.',
+          title: Text(bi('Start a new semester?', '새 학기를 시작할까요?', sep: '\n')),
+          content: Text(
+            bi(
+              'Your current arrival quests, return quests and '
+                  'stay dates will be cleared. Saved journeys in Me '
+                  'will remain available.\n\n'
+                  'Save this semester first if you want to archive '
+                  'its summary.',
+              '지금의 입국 퀘스트, 귀국 퀘스트와 체류 날짜가 지워져요. '
+                  'Me 탭에 저장한 여정은 그대로 남아요.\n\n'
+                  '이번 학기 기록을 남기고 싶다면 먼저 저장하세요.',
+              sep: '\n\n',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(false);
               },
-              child: const Text('Cancel'),
+              child: Text(bi('Cancel', '취소')),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              child: const Text('Start new semester'),
+              child: Text(bi('Start new semester', '새 학기 시작')),
             ),
           ],
         );
@@ -280,8 +286,8 @@ class _FarewellPageState extends State<FarewellPage> {
       Navigator.of(context).pop();
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('New semester started.'),
+        SnackBar(
+          content: Text(bi('New semester started.', '새 학기를 시작했어요.', sep: '\n')),
         ),
       );
     } catch (error) {
@@ -290,7 +296,7 @@ class _FarewellPageState extends State<FarewellPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Could not start a new semester: $error',
+            '${bi('Could not start a new semester', '새 학기를 시작하지 못했어요')}: $error',
           ),
         ),
       );
@@ -342,9 +348,9 @@ class _FarewellPageState extends State<FarewellPage> {
 
   @override
   Widget build(BuildContext context) {
-    final String greeting = _firstName.isEmpty
-        ? 'See you again!'
-        : 'See you again, $_firstName!';
+    final String greeting = isKoreanMode
+        ? (_firstName.isEmpty ? '또 만나요!' : '$_firstName님, 또 만나요!')
+        : (_firstName.isEmpty ? 'See you again!' : 'See you again, $_firstName!');
 
     return Scaffold(
       backgroundColor: primaryBlue,
@@ -391,10 +397,10 @@ class _FarewellPageState extends State<FarewellPage> {
 
                 const SizedBox(height: 8),
 
-                const Text(
-                  '또 만나요! 안전한 귀국 되세요',
+                Text(
+                  langOnly('또 만나요! 안전한 귀국 되세요', '안전한 귀국 되세요'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 14,
                     color: Colors.white70,
                   ),
@@ -402,11 +408,11 @@ class _FarewellPageState extends State<FarewellPage> {
 
                 const SizedBox(height: 28),
 
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Here’s your journey · 나의 한국 생활 기록',
-                    style: TextStyle(
+                    bi('Here’s your journey', '나의 한국 생활 기록'),
+                    style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -433,7 +439,7 @@ class _FarewellPageState extends State<FarewellPage> {
                         _loadingDates
                             ? '—'
                             : _totalDaysInKorea.toString(),
-                        'days in Korea\n한국에서',
+                        bi('days in Korea', '한국에서', sep: '\n'),
                       ),
 
                       _summaryDivider(),
@@ -441,7 +447,7 @@ class _FarewellPageState extends State<FarewellPage> {
                       // Completed quests.
                       _buildStat(
                         '${widget.questsDone}/${widget.questsTotal}',
-                        'Quests completed\n퀘스트 완료',
+                        bi('Quests completed', '퀘스트 완료', sep: '\n'),
                       ),
 
                       _summaryDivider(),
@@ -449,7 +455,7 @@ class _FarewellPageState extends State<FarewellPage> {
                       // Vocabulary statistic placeholder.
                       _buildStat(
                         _wordsLearned.toString(),
-                        'Words learned\n배운 단어',
+                        bi('Words learned', '배운 단어', sep: '\n'),
                       ),
                     ],
                   ),
@@ -473,10 +479,10 @@ class _FarewellPageState extends State<FarewellPage> {
                     ),
                     label: Text(
                       _saving
-                          ? 'Saving journey…'
+                          ? bi('Saving journey…', '여정 저장 중…')
                           : _saved
-                          ? 'Journey saved · 여정 저장됨'
-                          : 'Save my journey · 여정 저장하기',
+                          ? bi('Journey saved', '여정 저장됨')
+                          : bi('Save my journey', '여정 저장하기'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
@@ -505,8 +511,8 @@ class _FarewellPageState extends State<FarewellPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
-                      'Start a new semester · 새 학기 시작',
+                    child: Text(
+                      bi('Start a new semester', '새 학기 시작'),
                     ),
                   ),
                 ),
@@ -521,9 +527,9 @@ class _FarewellPageState extends State<FarewellPage> {
                     Icons.arrow_back,
                     color: Colors.white70,
                   ),
-                  label: const Text(
-                    'Back to quests · 퀘스트로 돌아가기',
-                    style: TextStyle(
+                  label: Text(
+                    bi('Back to quests', '퀘스트로 돌아가기'),
+                    style: const TextStyle(
                       color: Colors.white70,
                     ),
                   ),

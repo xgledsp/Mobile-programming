@@ -82,25 +82,29 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'REMAINING QUESTS | 남은 퀘스트',
-                style: TextStyle(
+                langOnly('REMAINING QUESTS | 남은 퀘스트', '남은 퀘스트'),
+                style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: lightText),
               ),
             ),
-            if (hasBoth) _buildToggle(),
             if (remaining.isNotEmpty)
               TextButton(
                 onPressed: () => _openQuest(remaining.first),
                 style:
                     TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                child: const Text('See all', style: TextStyle(fontSize: 12)),
+                child: Text(bi('See all', '전체 보기'), style: const TextStyle(fontSize: 12)),
               ),
           ],
         ),
+        // On its own line: the bilingual labels don't fit next to the title.
+        if (hasBoth) ...[
+          const SizedBox(height: 4),
+          _buildToggle(),
+        ],
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
@@ -111,9 +115,11 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
             border: Border.all(color: borderGray),
           ),
           child: list.isEmpty
-              ? const Text(
-                  'No quests yet · 아직 퀘스트가 없어요\nCreate one in the Quests tab.',
-                  style: TextStyle(fontSize: 13, height: 1.4, color: lightText),
+              ? Text(
+                  isKoreanMode
+                      ? '아직 퀘스트가 없어요\n퀘스트 탭에서 만들어 보세요.'
+                      : 'No quests yet · 아직 퀘스트가 없어요\nCreate one in the Quests tab. · 퀘스트 탭에서 만들어 보세요.',
+                  style: const TextStyle(fontSize: 13, height: 1.4, color: lightText),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +140,9 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          '$done / ${list.length} done',
+                          isKoreanMode
+                              ? '$done / ${list.length} 완료'
+                              : '$done / ${list.length} done · 완료',
                           style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -144,11 +152,11 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
                     ),
                     const SizedBox(height: 8),
                     if (remaining.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          'All done here 🎉 · 모두 완료',
-                          style: TextStyle(fontSize: 13, color: lightText),
+                          isKoreanMode ? '모두 완료 🎉' : 'All done here 🎉 · 모두 완료',
+                          style: const TextStyle(fontSize: 13, color: lightText),
                         ),
                       ),
                     for (final Quest quest in remaining.take(3))
@@ -157,7 +165,9 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '+${remaining.length - 3} more',
+                          isKoreanMode
+                              ? '+${remaining.length - 3}개 더'
+                              : '+${remaining.length - 3} more · 더 보기',
                           style:
                               const TextStyle(fontSize: 12, color: lightText),
                         ),
@@ -183,9 +193,9 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                quest.titleKo.isEmpty
-                    ? quest.title
-                    : '${quest.title} · ${quest.titleKo}',
+                quest.displaySubtitle == null
+                    ? quest.displayTitle
+                    : '${quest.displayTitle} · ${quest.displaySubtitle}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14, color: darkText),
@@ -227,7 +237,10 @@ class _RemainingQuestsCardState extends State<RemainingQuestsCard> {
           color: softBlue, borderRadius: BorderRadius.circular(12)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [chip('Arrival', false), chip('Return', true)],
+        children: [
+          chip(bi('Arrival', '입국', sep: ' '), false),
+          chip(bi('Return', '귀국', sep: ' '), true),
+        ],
       ),
     );
   }

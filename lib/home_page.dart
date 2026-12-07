@@ -72,9 +72,13 @@ class HomePage extends StatelessWidget {
                 ValueListenableBuilder<UserProfile>(
                   valueListenable: ProfileStore.instance.profile,
                   builder: (BuildContext context, UserProfile profile, Widget? _) => Text(
-                    profile.firstName.isEmpty
-                        ? 'Hi, 안녕하세요'
-                        : 'Hi, ${profile.firstName}! 안녕하세요',
+                    isKoreanMode
+                        ? (profile.firstName.isEmpty
+                            ? '안녕하세요'
+                            : '${profile.firstName}님, 안녕하세요!')
+                        : (profile.firstName.isEmpty
+                            ? 'Hi, 안녕하세요'
+                            : 'Hi, ${profile.firstName}! 안녕하세요'),
                     style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: darkText),
                   ),
                 ),
@@ -97,9 +101,9 @@ class HomePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                                                const Text(
-                          'Ask Hodu anything',
-                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          bi('Ask Hodu anything', '호두에게 무엇이든 물어보세요'),
+                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 16),
                         Container(
@@ -110,10 +114,10 @@ class HomePage extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Ask me anything, 何でも聞いて',
-                                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                                  bi('Ask me anything', '무엇이든 물어보세요', sep: ', '),
+                                  style: const TextStyle(color: Colors.grey, fontSize: 14),
                                 ),
                               ),
                               Container(
@@ -150,14 +154,14 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 30),
 
                 // Word Quiz
-                const Text(
-                  'Word Quiz',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText),
+                Text(
+                  bi('Word Quiz', '단어 퀴즈'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkText),
                 ),
                 const SizedBox(height: 12),
-                _quizButton('Start Quiz', () => _openQuiz(context)),
+                _quizButton(bi('Start Quiz', '퀴즈 시작'), () => _openQuiz(context)),
                 const SizedBox(height: 10),
-                _quizButton('Review Quiz', () => _openReview(context)),
+                _quizButton(bi('Review Quiz', '퀴즈 복습'), () => _openReview(context)),
               ],
             ),
           ),
