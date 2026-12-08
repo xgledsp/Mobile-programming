@@ -155,10 +155,10 @@ class _ProfilePageState extends State<ProfilePage> {
         title: Text(_t('Change your email?', '이메일을 변경할까요?')),
         content: Text(_t(
           'If you change your email, the personal data saved so far '
-              '(calendar plans, saved journeys, quests, documents, word '
-              'quiz results and Hodu chats) will be reset. Change it anyway?',
+              '(calendar plans, saved journeys, quests, documents, word quiz '
+              'and culture quiz results and Hodu chats) will be reset. Change it anyway?',
           '이메일을 변경하면 지금까지 저장된 개인 데이터(캘린더 일정, 저장한 여정, '
-              '퀘스트, 서류, 단어 퀴즈 기록, 호두 채팅 기록)가 초기화됩니다. '
+              '퀘스트, 서류, 단어 퀴즈 기록, 문화 퀴즈 기록, 호두 채팅 기록)가 초기화됩니다. '
               '그래도 바꿀까요?',
         )),
         actions: [

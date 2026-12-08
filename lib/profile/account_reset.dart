@@ -37,6 +37,7 @@ const List<String> accountDataKeyPrefixes = [
   'quests_settings_v1_',
   'quest_documents_v1_', // QuestDocumentsPage (metadata)
   'quiz_history_v1_', // QuizSession (word quiz review)
+  'culture_quiz_v1_', // CulturePage (culture quiz progress)
   'hodu_chat_sessions_v1_', // ChatHistoryStore (Hodu chats)
   'hodu_current_chat_v1_',
 ];
