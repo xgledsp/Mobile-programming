@@ -6,7 +6,6 @@ import 'quest_sheet.dart';
 import 'trip_settings_sheet.dart';
 import 'hodu/quests/quest_focus.dart';
 import 'farewell_page.dart';
-import 'quest_documents_page.dart';
 
 class QuestsPage extends StatefulWidget {
   const QuestsPage({super.key});
@@ -44,21 +43,6 @@ class _QuestsPageState extends State<QuestsPage> {
     QuestFocus.instance.removeListener(_showFocusedQuest);
     QuestStore.instance.removeListener(_loadData);
     super.dispose();
-  }
-
-  /// Opens the Figma "Input your documents" screen.
-  ///
-  /// A successful save triggers a reload so the departure countdown
-  /// updates immediately on the Quests page.
-  Future<void> _openDocuments() async {
-    final bool? saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => const QuestDocumentsPage(),
-      ),
-    );
-    if (saved == true) {
-      await _loadData();
-    }
   }
 
   /// [Hodu] Shows the quest requested by the Hodu chat.
@@ -132,18 +116,15 @@ class _QuestsPageState extends State<QuestsPage> {
                       ),
                     ),
                     ElevatedButton.icon(
-                      onPressed: _openDocuments,
-                      icon: const Icon(Icons.upload_file_outlined, size: 18),
-                      label: const Text(
-                        'Input your documents',
-                        style: TextStyle(fontSize: 12),
-                      ),
+                      onPressed: _openTripSettings,
+                      icon: const Icon(Icons.settings_outlined, size: 18),
+                      label:
+                          const Text('My stay', style: TextStyle(fontSize: 12)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryBlue,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+                            borderRadius: BorderRadius.circular(20)),
                       ),
                     ),
                   ],
