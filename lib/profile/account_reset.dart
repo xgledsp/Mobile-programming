@@ -1,7 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../me_models.dart';
@@ -57,16 +53,6 @@ Future<void> deleteAccountData(String email) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   for (final String prefix in accountDataKeyPrefixes) {
     await prefs.remove('$prefix$id');
-  }
-
-  // Files attached in Quest documents live in a folder per account.
-  try {
-    final Directory appDir = await getApplicationDocumentsDirectory();
-    final Directory dir = Directory('${appDir.path}/quest_documents/$id');
-    if (await dir.exists()) await dir.delete(recursive: true);
-  } catch (error) {
-    // No file system here (e.g. web or tests): nothing to delete.
-    debugPrint('Quest document files were not deleted: $error');
   }
 }
 
