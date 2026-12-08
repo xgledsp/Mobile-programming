@@ -469,18 +469,29 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
   }
 }
 
-/// Hodu's picture. For now an icon; replace the child with
-/// Image.asset('assets/hodu.png') when the Figma image is exported.
+/// Hodu's picture (the "Hodu avatar" image exported from Figma).
 class HoduAvatar extends StatelessWidget {
   final double radius;
-  const HoduAvatar({super.key, this.radius = 18});
+  final Color backgroundColor;
+  const HoduAvatar({
+    super.key,
+    this.radius = 18,
+    this.backgroundColor = const Color(0xFFEFF3EC),
+  });
 
   @override
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFEFF3EC),
-      child: Icon(Icons.smart_toy_outlined, color: primaryBlue, size: radius),
+      backgroundColor: backgroundColor,
+      child: ClipOval(
+        child: Image.asset(
+          'assets/hodu.png',
+          width: radius * 2,
+          height: radius * 2,
+          fit: BoxFit.cover,
+        ),
+      ),
     );
   }
 }

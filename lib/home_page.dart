@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'character_chat_page.dart';
+import 'hodu/history/chat_history_page.dart' show HoduAvatar;
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 import 'review_page.dart';
@@ -133,14 +134,9 @@ class HomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 20),
                         Center(
-                          child: Container(
-                            height: 100,
-                            width: 100,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.smart_toy, size: 60, color: primaryBlue),
+                          child: const HoduAvatar(
+                            radius: 50,
+                            backgroundColor: Colors.white,
                           ),
                         )
                       ],
