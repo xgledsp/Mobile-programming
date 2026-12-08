@@ -11,20 +11,17 @@ The whole app is available in **English** and **Korean (한국어)**.
 
 ## Getting started
 
-1. Install [Flutter](https://docs.flutter.dev/get-started/install) (Dart 3.3 or newer).
-2. Clone this repository and install the packages:
-   ```bash
-   flutter pub get
-   ```
-3. *(Optional, for the AI features)* Copy `hodu_secrets.example.json`, rename
-   the copy to `hodu_secrets.json` and paste a free API key from
-   [Groq](https://console.groq.com) or [Google AI Studio (Gemini)](https://aistudio.google.com).
-4. Run the app on a phone or emulator:
-   ```bash
-   flutter run --dart-define-from-file=hodu_secrets.json
-   ```
-   Without a key you can still use everything: just run `flutter run`, and
-   Hodu and Notice Explained switch to their offline mode.
+The app runs on **Android** devices.
+
+1. Download the **APK file** on your tablet.
+2. Open the downloaded `.apk` file to install it.
+   - If your tablet asks, allow your browser or file manager to
+     **install unknown apps** (Settings → Apps → Special app access →
+     Install unknown apps).
+3. Open the **South Korea** app from your home screen.
+
+Hodu and Notice Explained need an internet connection for their AI answers.
+Without internet, they switch to their offline mode.
 
 ---
 
