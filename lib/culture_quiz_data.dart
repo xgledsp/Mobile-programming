@@ -111,7 +111,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('It makes the rice cold', '밥이 식어서'),
-      ('It looks like food offered at ancestral rites (jesa)', '제사상에 올리는 밥을 떠올리게 해서'),
+      (
+        'It looks like food offered at ancestral rites (jesa)',
+        '제사상에 올리는 밥을 떠올리게 해서'
+      ),
       ('It means you want more rice', '밥을 더 달라는 뜻이라서'),
     ],
     answer: 1,
@@ -165,7 +168,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('You must pay extra for more', '더 먹으려면 추가 요금을 내야 해요'),
-      ('Side dishes (banchan) can usually be refilled for free', '반찬은 보통 무료로 더 받을 수 있어요'),
+      (
+        'Side dishes (banchan) can usually be refilled for free',
+        '반찬은 보통 무료로 더 받을 수 있어요'
+      ),
       ('Asking for more is rude', '더 달라고 하면 무례해요'),
     ],
     answer: 1,
@@ -184,7 +190,10 @@ const List<CultureQuestion> cultureQuestions = [
     options: [
       ('Snap your fingers', '손가락을 튕긴다'),
       ('Wait silently until they notice you', '알아챌 때까지 조용히 기다린다'),
-      ('Press the call bell or say "Jeogiyo!" (Excuse me!)', '호출 벨을 누르거나 "저기요!"라고 부른다'),
+      (
+        'Press the call bell or say "Jeogiyo!" (Excuse me!)',
+        '호출 벨을 누르거나 "저기요!"라고 부른다'
+      ),
     ],
     answer: 2,
     explanation: (
@@ -200,7 +209,10 @@ const List<CultureQuestion> cultureQuestions = [
       '전통적인 술자리 예절에서 내 잔은 누가 채울까요?',
     ),
     options: [
-      ('Someone else — you pour for others, not yourself', '다른 사람이 따라줘요. 자기 잔은 스스로 채우지 않아요'),
+      (
+        'Someone else — you pour for others, not yourself',
+        '다른 사람이 따라줘요. 자기 잔은 스스로 채우지 않아요'
+      ),
       ('Always yourself', '항상 스스로 따라요'),
       ('Only the restaurant staff', '식당 직원만 따라요'),
     ],
@@ -214,18 +226,27 @@ const List<CultureQuestion> cultureQuestions = [
     id: 'c10',
     category: _dining,
     question: (
-      'At many Korean restaurants, how do you pay?',
-      '한국 식당에서는 보통 어떻게 계산할까요?',
+      'When dining with elders in Korea, when is the most polite time to start eating?',
+      '한국에서 어른과 함께 식사할 때, 식사를 시작하는 가장 예의 바른 타이밍은 언제인가요?',
     ),
     options: [
-      ('Leave cash on the table and go', '테이블에 돈을 두고 나간다'),
-      ('Go to the counter near the exit', '나갈 때 계산대에서 계산한다'),
-      ('Pay the chef directly in the kitchen', '주방에 가서 요리사에게 낸다'),
+      (
+        'Start eating immediately as soon as the food arrives so it doesn\'t get cold ',
+        '음식이 나오자마자 식기 전에 가장 먼저 맛을 본다.'
+      ),
+      (
+        'Wait until the eldest person picks up their spoon first',
+        '가장 연장자가 숟가락을 먼저 든 후에 먹기 시작한다.'
+      ),
+      (
+        'Finish your drink completely before touching any food.',
+        '음료수를 먼저 다 마신 뒤에 음식을 먹기 시작한다.'
+      ),
     ],
     answer: 1,
     explanation: (
-      'Usually you take the bill (or just your table number) to the counter when leaving.',
-      '보통 식사를 마치고 나가면서 계산대에서 계산해요.',
+      'Korean table manners dictate waiting for the oldest person at the table to take the first bite.',
+      '한국의 식사 예절에서는 테이블에서 가장 나이가 많은 어른이 식사를 시작한 뒤에 아랫사람이 수저를 듭니다.',
     ),
   ),
 
@@ -238,7 +259,10 @@ const List<CultureQuestion> cultureQuestions = [
       '한국 사람들이 처음 만났을 때 나이를 자주 묻는 이유는?',
     ),
     options: [
-      ('To decide how to speak and address each other', '서로 어떤 말투와 호칭을 쓸지 정하려고'),
+      (
+        'To decide how to speak and address each other',
+        '서로 어떤 말투와 호칭을 쓸지 정하려고'
+      ),
       ('To check if you are an adult', '성인인지 확인하려고'),
       ('It is just small talk with no meaning', '아무 의미 없는 잡담이라서'),
     ],
@@ -257,7 +281,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('Banmal (casual speech) right away', '바로 반말을 쓴다'),
-      ('Jondaetmal (polite speech) until you agree otherwise', '서로 편하게 하자고 하기 전까지 존댓말을 쓴다'),
+      (
+        'Jondaetmal (polite speech) until you agree otherwise',
+        '서로 편하게 하자고 하기 전까지 존댓말을 쓴다'
+      ),
       ('Only English', '영어만 쓴다'),
     ],
     answer: 1,
@@ -310,7 +337,10 @@ const List<CultureQuestion> cultureQuestions = [
       '여성이 "언니"라고 부르는 사람은 누구일까요?',
     ),
     options: [
-      ('An older woman (older sister / close older female)', '나이가 많은 여성(언니, 친한 여자 선배)'),
+      (
+        'An older woman (older sister / close older female)',
+        '나이가 많은 여성(언니, 친한 여자 선배)'
+      ),
       ('A younger man', '어린 남성'),
       ('A teacher', '선생님'),
     ],
@@ -328,13 +358,13 @@ const List<CultureQuestion> cultureQuestions = [
       '한국에서 전화를 받을 때 보통 뭐라고 할까요?',
     ),
     options: [
-      ('"안녕히 가세요"', '"안녕히 가세요"'),
-      ('"여보세요"', '"여보세요"'),
-      ('"잘 먹겠습니다"', '"잘 먹겠습니다"'),
+      ('"ahn-nyuhng-hee gah-seh-yo"', '"안녕히 가세요"'),
+      ('"yuh-boh-seh-yo"', '"여보세요"'),
+      ('"jahl muhk-get-sseum-nee-dah"', '"잘 먹겠습니다"'),
     ],
     answer: 1,
     explanation: (
-      '"여보세요" is the standard "Hello?" on the phone.',
+      '"여보세요" (yuh-boh-seh-yo) is the standard "Hello?" on the phone.',
       '"여보세요"는 전화를 받을 때 쓰는 기본 인사예요.',
     ),
   ),
@@ -346,13 +376,13 @@ const List<CultureQuestion> cultureQuestions = [
       '누군가 차려주거나 사준 음식을 먹기 전에 뭐라고 할까요?',
     ),
     options: [
-      ('"잘 먹겠습니다"', '"잘 먹겠습니다"'),
-      ('"수고하셨습니다"', '"수고하셨습니다"'),
-      ('"실례합니다"', '"실례합니다"'),
+      ('"jahl muhk-get-sseum-nee-dah"', '"잘 먹겠습니다"'),
+      ('"soo-goh-hah-shyuht-sseum-nee-dah"', '"수고하셨습니다"'),
+      ('"sheel-leh-hahm-nee-dah"', '"실례합니다"'),
     ],
     answer: 0,
     explanation: (
-      'Say "잘 먹겠습니다" before eating and "잘 먹었습니다" after the meal.',
+      'Say "잘 먹겠습니다" (jahl muhk-get-sseum-nee-dah) before eating and "잘 먹었습니다" (jahl muh-guht-sseum-nee-dah) after the meal.',
       '먹기 전에는 "잘 먹겠습니다", 다 먹은 후에는 "잘 먹었습니다"라고 해요.',
     ),
   ),
@@ -402,7 +432,10 @@ const List<CultureQuestion> cultureQuestions = [
     options: [
       ('Toss it gently', '살짝 던져서 준다'),
       ('Use one hand only', '한 손으로 주고받는다'),
-      ('Use two hands (or support your arm with the other hand)', '두 손으로, 또는 한 손으로 팔을 받치고 주고받는다'),
+      (
+        'Use two hands (or support your arm with the other hand)',
+        '두 손으로, 또는 한 손으로 팔을 받치고 주고받는다'
+      ),
     ],
     answer: 2,
     explanation: (
@@ -582,7 +615,10 @@ const List<CultureQuestion> cultureQuestions = [
       '"김장"이란 무엇일까요?',
     ),
     options: [
-      ('Making a large amount of kimchi together for winter', '겨울을 위해 함께 김치를 많이 담그는 것'),
+      (
+        'Making a large amount of kimchi together for winter',
+        '겨울을 위해 함께 김치를 많이 담그는 것'
+      ),
       ('A kimchi festival in summer', '여름 김치 축제'),
       ('A store that sells kimchi', '김치를 파는 가게'),
     ],
@@ -626,8 +662,8 @@ const List<CultureQuestion> cultureQuestions = [
     ],
     answer: 2,
     explanation: (
-      'Toilet paper wishes that things go smoothly; detergent wishes that wealth bubbles up like foam.',
-      '휴지는 "일이 술술 풀리라", 세제는 "거품처럼 부자가 되라"는 의미예요.',
+      'It is only a popular saying, but people say these became common housewarming gifts because toilet paper means "may things unroll smoothly for you" and detergent means "may your happiness grow like detergent bubbles."',
+      '속설에 불과하긴 하지만 휴지는 "일이 술술 풀려라", 세제는 "세제 거품처럼 행복이 불어나라" 라는 의미로 집들이 선물로 많이 주기 시작했다는 말이 있어요.',
     ),
   ),
   CultureQuestion(
@@ -694,7 +730,10 @@ const List<CultureQuestion> cultureQuestions = [
     options: [
       ('Eating very slowly', '아주 천천히 먹는 문화'),
       ('Always arriving late', '항상 늦게 오는 문화'),
-      ('Valuing speed — fast delivery, fast service, fast internet', '빠른 배달, 빠른 서비스 등 속도를 중시하는 문화'),
+      (
+        'Valuing speed — fast delivery, fast service, fast internet',
+        '빠른 배달, 빠른 서비스 등 속도를 중시하는 문화'
+      ),
     ],
     answer: 2,
     explanation: (
@@ -710,7 +749,10 @@ const List<CultureQuestion> cultureQuestions = [
       '"눈치"란 무엇일까요?',
     ),
     options: [
-      ('The ability to read the mood and others\' feelings', '분위기와 다른 사람의 마음을 알아채는 능력'),
+      (
+        'The ability to read the mood and others\' feelings',
+        '분위기와 다른 사람의 마음을 알아채는 능력'
+      ),
       ('A kind of eye makeup', '눈 화장의 한 종류'),
       ('Being very direct', '아주 직설적으로 말하는 것'),
     ],
@@ -729,7 +771,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('A type of rice cake', '떡의 한 종류'),
-      ('A deep feeling of affection and attachment between people', '사람 사이의 깊은 애정과 유대감'),
+      (
+        'A deep feeling of affection and attachment between people',
+        '사람 사이의 깊은 애정과 유대감'
+      ),
       ('A formal greeting', '격식 있는 인사말'),
     ],
     answer: 1,
@@ -765,7 +810,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('Everyone goes to the beach', '모두 바다에 가요'),
-      ('Many offices start late, and planes avoid flying during the listening test', '많은 회사가 늦게 출근하고, 듣기 평가 시간에는 비행기 이착륙을 멈춰요'),
+      (
+        'Many offices start late, and planes avoid flying during the listening test',
+        '많은 회사가 늦게 출근하고, 듣기 평가 시간에는 비행기 이착륙을 멈춰요'
+      ),
       ('Shops give away free kimchi', '가게에서 김치를 무료로 나눠줘요'),
     ],
     answer: 1,
@@ -838,7 +886,10 @@ const List<CultureQuestion> cultureQuestions = [
       '선배가 식사 후 "내가 살게"라고 했어요. 좋은 반응은?',
     ),
     options: [
-      ('Thank them, and offer to buy coffee next time', '감사 인사를 하고, 다음에 커피를 사겠다고 한다'),
+      (
+        'Thank them, and offer to buy coffee next time',
+        '감사 인사를 하고, 다음에 커피를 사겠다고 한다'
+      ),
       ('Insist on paying everything yourself', '무조건 내가 다 내겠다고 고집한다'),
       ('Leave without saying anything', '아무 말 없이 나간다'),
     ],
@@ -916,7 +967,10 @@ const List<CultureQuestion> cultureQuestions = [
     options: [
       ('Red ink is expensive', '빨간 잉크가 비싸서'),
       ('It is only for teachers', '선생님만 쓰는 색이라서'),
-      ('Red names were traditionally written for the dead', '예로부터 돌아가신 분의 이름을 빨간색으로 썼기 때문에'),
+      (
+        'Red names were traditionally written for the dead',
+        '예로부터 돌아가신 분의 이름을 빨간색으로 썼기 때문에'
+      ),
     ],
     answer: 2,
     explanation: (
@@ -932,7 +986,10 @@ const List<CultureQuestion> cultureQuestions = [
       '일부 한국 엘리베이터에서 4층을 "F"로 표시하는 이유는?',
     ),
     options: [
-      ('The number 4 (사) sounds like the word for death (死)', '숫자 4(사)가 죽을 사(死)와 발음이 같아서'),
+      (
+        'The number 4 (사) sounds like the word for death (死)',
+        '숫자 4(사)가 죽을 사(死)와 발음이 같아서'
+      ),
       ('F means "First"', 'F가 "첫 번째"라는 뜻이라서'),
       ('The 4th floor is always a food court', '4층은 항상 푸드코트라서'),
     ],
@@ -951,7 +1008,10 @@ const List<CultureQuestion> cultureQuestions = [
     ),
     options: [
       ('Rice — it makes you sleepy', '밥 — 졸리게 해서'),
-      ('Miyeokguk (seaweed soup) — it is slippery, like "slipping" (failing) the exam', '미역국 — 미끄러워서 시험에서 "미끄러진다(떨어진다)"는 의미라서'),
+      (
+        'Miyeokguk (seaweed soup) — it is slippery, like "slipping" (failing) the exam',
+        '미역국 — 미끄러워서 시험에서 "미끄러진다(떨어진다)"는 의미라서'
+      ),
       ('Apples — they are too sweet', '사과 — 너무 달아서'),
     ],
     answer: 1,

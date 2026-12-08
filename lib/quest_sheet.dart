@@ -34,6 +34,9 @@ class _QuestSheet extends StatefulWidget {
   State<_QuestSheet> createState() => _QuestSheetState();
 }
 
+/// The longest a quest title may be, in characters.
+const int maxQuestTitleLength = 50;
+
 class _QuestSheetState extends State<_QuestSheet> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _titleKoController = TextEditingController();
@@ -72,13 +75,21 @@ class _QuestSheetState extends State<_QuestSheet> {
       setState(() => _error = bi('Please enter a quest title', '퀘스트 제목을 입력해 주세요'));
       return;
     }
+    final String titleKo = _titleKoController.text.trim();
+    if (title.length > maxQuestTitleLength ||
+        titleKo.length > maxQuestTitleLength) {
+      setState(() => _error = bi(
+          'Quest titles can be at most $maxQuestTitleLength characters',
+          '퀘스트 제목은 최대 $maxQuestTitleLength자까지 입력할 수 있어요'));
+      return;
+    }
 
     final Quest? old = widget.quest;
     final Quest saved = Quest(
       // When editing, keep the same id and done state.
       id: old?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       title: title,
-      titleKo: _titleKoController.text.trim(),
+      titleKo: titleKo,
       iconKey: _iconKey,
       phase: _phase,
       done: old?.done ?? false,
@@ -109,6 +120,7 @@ class _QuestSheetState extends State<_QuestSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _titleController,
+              maxLength: maxQuestTitleLength,
               decoration: InputDecoration(
                 labelText: bi('Title (English)', '제목 (영어)'),
                 hintText: langOnly('e.g. Get a T-money card', '예: Get a T-money card'),
@@ -124,6 +136,7 @@ class _QuestSheetState extends State<_QuestSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _titleKoController,
+              maxLength: maxQuestTitleLength,
               decoration: InputDecoration(
                 labelText: bi('Title (Korean, optional)', '한국어 제목 (선택)'),
                 hintText: '예: 교통카드 만들기',

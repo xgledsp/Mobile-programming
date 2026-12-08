@@ -41,8 +41,6 @@ class _CulturePageState extends State<CulturePage> {
 
   CultureQuestion? get _current => _queue.isEmpty ? null : _queue.first;
   bool get _answered => _selected != null;
-  int get _correctCount => _results.values.where((bool v) => v).length;
-  int get _wrongCount => _results.length - _correctCount;
 
   String _key() => '$_keyPrefix${ProfileStore.instance.accountStorageId}';
 
@@ -126,14 +124,10 @@ class _CulturePageState extends State<CulturePage> {
     if (_queue.isEmpty) _showFinishedDialog();
   }
 
-  /// Starts again. [wrongOnly]: keep correct answers, retry only wrong ones.
-  void _restart({bool wrongOnly = false}) {
+  /// Starts again from the beginning: every question is asked again.
+  void _restart() {
     setState(() {
-      if (wrongOnly) {
-        _results.removeWhere((String _, bool correct) => !correct);
-      } else {
-        _results.clear();
-      }
+      _results.clear();
       _rebuildQueue();
       _selected = null;
     });
@@ -194,8 +188,6 @@ class _CulturePageState extends State<CulturePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildHeader(),
-                        const SizedBox(height: 16),
-                        _buildProgress(),
                         const SizedBox(height: 20),
                         if (_current == null)
                           _buildFinished()
@@ -242,43 +234,6 @@ class _CulturePageState extends State<CulturePage> {
           langOnly('Korean culture & etiquette quiz · 한국 문화·예절 퀴즈',
               '한국 문화·예절 퀴즈'),
           style: const TextStyle(fontSize: 13, color: lightText),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProgress() {
-    final int total = cultureQuestions.length;
-    final int done = _results.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text('$done / $total',
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, color: darkText)),
-            const Spacer(),
-            const Icon(Icons.check_circle, size: 16, color: Colors.green),
-            const SizedBox(width: 4),
-            Text('$_correctCount',
-                style: const TextStyle(color: darkText, fontSize: 13)),
-            const SizedBox(width: 12),
-            Icon(Icons.cancel, size: 16, color: Colors.red.shade400),
-            const SizedBox(width: 4),
-            Text('$_wrongCount',
-                style: const TextStyle(color: darkText, fontSize: 13)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: total == 0 ? 0 : done / total,
-            minHeight: 8,
-            backgroundColor: borderGray,
-            color: primaryBlue,
-          ),
         ),
       ],
     );
@@ -481,13 +436,6 @@ class _CulturePageState extends State<CulturePage> {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 15, height: 1.5, color: darkText),
           ),
-          const SizedBox(height: 16),
-          Text(
-            bi('Score: $_correctCount / ${cultureQuestions.length}',
-                '점수: $_correctCount / ${cultureQuestions.length}'),
-            style: const TextStyle(
-                fontSize: 18, fontWeight: FontWeight.w800, color: primaryBlue),
-          ),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -495,7 +443,7 @@ class _CulturePageState extends State<CulturePage> {
             child: ElevatedButton.icon(
               onPressed: _restart,
               icon: const Icon(Icons.refresh),
-              label: Text(bi('Solve all again', '전체 다시 풀기'),
+              label: Text(bi('Try again from the start', '처음부터 다시 풀기'),
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
@@ -506,28 +454,6 @@ class _CulturePageState extends State<CulturePage> {
               ),
             ),
           ),
-          if (_wrongCount > 0) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton(
-                onPressed: () => _restart(wrongOnly: true),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primaryBlue,
-                  side: const BorderSide(color: primaryBlue),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text(
-                  bi('Retry wrong answers ($_wrongCount)',
-                      '틀린 문제만 다시 풀기 ($_wrongCount)'),
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
