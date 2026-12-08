@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
+import 'login_page.dart';
+import 'onboarding.dart';
 import 'profile/account_reset.dart';
+import 'profile/input_limits.dart';
 import 'profile/profile_form.dart';
 import 'profile/profile_store.dart';
 
@@ -13,7 +17,9 @@ import 'profile/profile_store.dart';
 //  ├ Fields ......... name, email, current / new / confirm password
 //  │                  (eye button shows or hides a password)
 //  ├ Hint ........... leave new password empty to keep the old one
-//  └ Buttons ........ Save changes, Cancel
+//  ├ Buttons ........ Save changes, Cancel
+//  └ Log out ........ back to the login screen; the account and its
+//                     saved data stay on the phone for the next login
 //
 // Saved on the phone by ProfileStore; passwords only as a hash.
 // Closing with unsaved changes asks first.
@@ -48,6 +54,21 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _showConfirm = false;
 
   ProfileFormErrors _errors = const ProfileFormErrors();
+
+  // Fields where the user just tried to type past the limit: red border
+  // and "20자를 초과할 수는 없습니다." under them.
+  final Set<TextEditingController> _overLimit = {};
+
+  OverLimitCallback _onOverLimit(TextEditingController field) => (bool over) {
+        if (over == _overLimit.contains(field)) {
+          return;
+        }
+        setState(() => over ? _overLimit.add(field) : _overLimit.remove(field));
+      };
+
+  /// The over-limit warning wins over the error from the last Save.
+  String? _errorFor(TextEditingController field, int limit, String? error) =>
+      _overLimit.contains(field) ? overLimitMessage(limit, _t) : error;
   bool _saving = false;
 
   bool get _ko => widget.language == AppLanguage.korean;
@@ -162,6 +183,44 @@ class _ProfilePageState extends State<ProfilePage> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Log out: asks first, then goes back to the start screen with the
+  /// login page on top. Nothing is deleted: the profile and every
+  /// per-account store stay saved, and logging in again loads them.
+  Future<void> _logout() async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(_t('Log out?', '로그아웃할까요?')),
+        content: Text(_t(
+          'Your saved data stays on this phone. Log in again to see it.',
+          '저장된 정보는 그대로 남아 있어요. 다시 로그인하면 볼 수 있어요.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(_t('Cancel', '취소')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            child: Text(_t('Log out', '로그아웃')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) {
+      return;
+    }
+    final NavigatorState navigator = Navigator.of(context);
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
+      (Route<dynamic> route) => false,
+    );
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => LoginPage(language: widget.language)),
+    );
+  }
+
   /// Cancel / back: asks before throwing away unsaved changes.
   Future<void> _close() async {
     if (!_isDirty) {
@@ -213,14 +272,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 _field(
                   label: _t('Your name', '이름'),
                   controller: _name,
-                  error: _errors.name,
+                  error: _errorFor(_name, maxNameLength, _errors.name),
                   keyboard: TextInputType.name,
+                  formatters: [OverLimitLengthFormatter(maxNameLength, _onOverLimit(_name))],
                 ),
                 _field(
                   label: _t('Email address', '이메일 주소'),
                   controller: _email,
-                  error: _errors.email,
+                  error: _errorFor(_email, maxEmailLocalLength, _errors.email),
                   keyboard: TextInputType.emailAddress,
+                  formatters: [OverLimitEmailFormatter(_onOverLimit(_email))],
                 ),
                 const SizedBox(height: 8),
                 _passwordField(
@@ -237,18 +298,20 @@ class _ProfilePageState extends State<ProfilePage> {
                 _passwordField(
                   label: _t('New password', '새 비밀번호'),
                   controller: _new,
-                  error: _errors.newPassword,
+                  error: _errorFor(_new, maxPasswordLength, _errors.newPassword),
                   visible: _showNew,
                   onToggle: () => setState(() => _showNew = !_showNew),
-                  hint: _t('Enter a new password', '새 비밀번호 입력'),
+                  hint: _t('Enter a new password (8-20 characters)', '새 비밀번호 입력 (8~20자)'),
+                  formatters: [OverLimitLengthFormatter(maxPasswordLength, _onOverLimit(_new))],
                 ),
                 _passwordField(
                   label: _t('Confirm new password', '새 비밀번호 확인'),
                   controller: _confirm,
-                  error: _errors.confirmPassword,
+                  error: _errorFor(_confirm, maxPasswordLength, _errors.confirmPassword),
                   visible: _showConfirm,
                   onToggle: () => setState(() => _showConfirm = !_showConfirm),
                   hint: _t('Re-enter your new password', '새 비밀번호 다시 입력'),
+                  formatters: [OverLimitLengthFormatter(maxPasswordLength, _onOverLimit(_confirm))],
                 ),
                 Text(
                   _t('Leave the new password fields blank to keep your current password.',
@@ -283,6 +346,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Text(_t('Cancel', '취소'),
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700, color: primaryBlue)),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Divider(color: borderGray),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: _saving ? null : _logout,
+                    icon: const Icon(Icons.logout),
+                    label: Text(_t('Log out', '로그아웃'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                      side: BorderSide(color: Colors.red.shade300),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
                   ),
                 ),
               ],
@@ -360,6 +440,7 @@ class _ProfilePageState extends State<ProfilePage> {
     required TextEditingController controller,
     required String? error,
     TextInputType? keyboard,
+    List<TextInputFormatter> formatters = const [],
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -370,6 +451,7 @@ class _ProfilePageState extends State<ProfilePage> {
           TextField(
             controller: controller,
             keyboardType: keyboard,
+            inputFormatters: formatters,
             textInputAction: TextInputAction.next,
             style: const TextStyle(fontSize: 16, color: darkText),
             decoration: _decoration(error: error),
@@ -387,6 +469,7 @@ class _ProfilePageState extends State<ProfilePage> {
     required VoidCallback onToggle,
     required String hint,
     bool enabled = true,
+    List<TextInputFormatter> formatters = const [],
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -400,6 +483,7 @@ class _ProfilePageState extends State<ProfilePage> {
             obscureText: !visible,
             autocorrect: false,
             enableSuggestions: false,
+            inputFormatters: formatters,
             textInputAction: TextInputAction.next,
             style: const TextStyle(fontSize: 16, color: darkText),
             decoration: _decoration(

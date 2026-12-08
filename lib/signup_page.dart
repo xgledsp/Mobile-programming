@@ -1,9 +1,12 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 import 'main_scaffold.dart';
 import 'me_models.dart';
+import 'profile/input_limits.dart';
+import 'profile/profile_form.dart';
 import 'profile/profile_store.dart';
 import 'quiz_session.dart';
 
@@ -39,6 +42,18 @@ class _SignupPageState extends State<SignupPage> {
   bool _showPassword = false;
   bool _showConfirmPassword = false;
 
+  // Fields where the user just tried to type past the limit: red border
+  // and "20자를 초과할 수는 없습니다." under them.
+  final Set<TextEditingController> _overLimit = {};
+
+  OverLimitCallback _onOverLimit(TextEditingController field) => (bool over) {
+        if (over == _overLimit.contains(field)) return;
+        setState(() => over ? _overLimit.add(field) : _overLimit.remove(field));
+      };
+
+  String? _overLimitError(TextEditingController field, int limit) =>
+      _overLimit.contains(field) ? overLimitMessage(limit, bi) : null;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -64,7 +79,8 @@ class _SignupPageState extends State<SignupPage> {
     if (_creating) return;
 
     final String name = _nameController.text.trim();
-    final String email = _emailController.text.trim();
+    // Not trimmed: spaces anywhere in the email are refused below.
+    final String email = _emailController.text;
     final String password = _passwordController.text;
     final String confirmation = _confirmController.text;
 
@@ -74,24 +90,28 @@ class _SignupPageState extends State<SignupPage> {
       return;
     }
 
-    if (name.length > 40) {
-      _showMessage(bi('Your name must be 40 characters or fewer.', '이름은 40자 이하로 입력해 주세요.', sep: '\n'));
+    if (name.length > maxNameLength) {
+      _showMessage(bi('Your name must be $maxNameLength characters or fewer.', '이름은 $maxNameLength자 이하로 입력해 주세요.', sep: '\n'));
       return;
     }
 
-    // Email validation.
-    final RegExp emailPattern =
-    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+    // Email validation (same rules as the Edit profile page).
+    if (email.trim().isEmpty) {
+      _showMessage(bi('Please enter your email.', '이메일을 입력해 주세요.', sep: '\n'));
+      return;
+    }
 
-    if (!emailPattern.hasMatch(email)) {
-      _showMessage(bi('Please enter a valid email address.', '올바른 이메일 주소를 입력해 주세요.', sep: '\n'));
+    final String? emailError =
+        emailFormatError(email, (String en, String ko) => bi(en, ko, sep: '\n'));
+    if (emailError != null) {
+      _showMessage(emailError);
       return;
     }
 
     // Password validation.
-    if (password.length < 8) {
+    if (password.length < minPasswordLength || password.length > maxPasswordLength) {
       _showMessage(
-        bi('Your password must contain at least 8 characters.', '비밀번호는 8자 이상이어야 해요.', sep: '\n'),
+        bi('Your password must be $minPasswordLength to $maxPasswordLength characters.', '비밀번호는 $minPasswordLength자 이상 $maxPasswordLength자 이하여야 해요.', sep: '\n'),
       );
       return;
     }
@@ -225,6 +245,8 @@ class _SignupPageState extends State<SignupPage> {
                 langOnly('Sarah Chen', '홍길동'),
                 controller: _nameController,
                 keyboard: TextInputType.name,
+                formatters: [OverLimitLengthFormatter(maxNameLength, _onOverLimit(_nameController))],
+                errorText: _overLimitError(_nameController, maxNameLength),
               ),
 
               const SizedBox(height: 16),
@@ -234,15 +256,21 @@ class _SignupPageState extends State<SignupPage> {
                 'you@example.com',
                 controller: _emailController,
                 keyboard: TextInputType.emailAddress,
+                formatters: [OverLimitEmailFormatter(_onOverLimit(_emailController))],
+                errorText: _overLimitError(_emailController, maxEmailLocalLength),
               ),
 
               const SizedBox(height: 16),
 
               _buildTextField(
                 bi('Password', '비밀번호'),
-                bi('Create a password', '비밀번호를 만들어 주세요'),
+                bi('Create a password (8-20 characters)', '비밀번호를 만들어 주세요 (8~20자)'),
                 controller: _passwordController,
                 isPassword: true,
+                formatters: [
+                  OverLimitLengthFormatter(maxPasswordLength, _onOverLimit(_passwordController))
+                ],
+                errorText: _overLimitError(_passwordController, maxPasswordLength),
                 visible: _showPassword,
                 onToggle: () {
                   setState(() {
@@ -258,6 +286,10 @@ class _SignupPageState extends State<SignupPage> {
                 bi('Re-enter your password', '비밀번호를 다시 입력하세요'),
                 controller: _confirmController,
                 isPassword: true,
+                formatters: [
+                  OverLimitLengthFormatter(maxPasswordLength, _onOverLimit(_confirmController))
+                ],
+                errorText: _overLimitError(_confirmController, maxPasswordLength),
                 visible: _showConfirmPassword,
                 onToggle: () {
                   setState(() {
@@ -383,6 +415,8 @@ class _SignupPageState extends State<SignupPage> {
         bool isPassword = false,
         bool visible = false,
         VoidCallback? onToggle,
+        List<TextInputFormatter> formatters = const [],
+        String? errorText,
       }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,6 +436,7 @@ class _SignupPageState extends State<SignupPage> {
           controller: controller,
           keyboardType: keyboard,
           obscureText: isPassword && !visible,
+          inputFormatters: formatters,
 
           textInputAction: TextInputAction.next,
 
@@ -409,6 +444,19 @@ class _SignupPageState extends State<SignupPage> {
             hintText: hint,
             hintStyle: const TextStyle(
               color: Colors.black38,
+            ),
+
+            errorText: errorText,
+            errorMaxLines: 2,
+
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.red.shade400),
+            ),
+
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.red.shade400, width: 2),
             ),
 
             suffixIcon: isPassword

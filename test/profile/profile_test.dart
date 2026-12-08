@@ -174,7 +174,7 @@ void main() {
 
     test('name is required and limited', () {
       expect(check(name: '   ').name, startsWith('Please enter your name'));
-      expect(check(name: 'a' * 41).name, contains('40'));
+      expect(check(name: 'a' * 21).name, contains('20'));
     });
 
     test('email must look like an email', () {
@@ -188,7 +188,7 @@ void main() {
       ]) {
         expect(check(email: bad).email, isNotNull, reason: bad);
       }
-      expect(check(email: ' sarah@uni.ac.kr ').email, isNull);
+      expect(check(email: 'sarah@uni.ac.kr').email, isNull);
     });
 
     test('new password: at least 8 characters and both fields equal', () {
