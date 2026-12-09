@@ -1,4 +1,4 @@
-# South Korea – Your living companion in Korea
+# Hodu – Your companion for life in Korea
 
 A mobile app for international students spending a semester in South Korea.
 It helps you plan your stay from arrival to return, understand Korean school
